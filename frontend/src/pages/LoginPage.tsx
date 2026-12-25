@@ -52,7 +52,7 @@ export function LoginPage() {
   return (
     <main className="min-h-screen bg-[#FAFAFA] text-[#111827] grid lg:grid-cols-[1.1fr_.9fr]">
       <section className="hidden lg:flex flex-col justify-between p-12 border-r border-[#E4E4E7] bg-white">
-        <div className="text-xl font-semibold flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-[#1D4ED8] text-white font-black">I</span>IncidentSense</div>
+        <div className="text-xl font-semibold flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-[#1D4ED8] text-white font-black">T</span>TriageStrand</div>
         <div className="max-w-xl"><div className="mb-4 inline-flex rounded-full border border-[#2A2E37] bg-[#181A20] px-3 py-1 text-sm font-medium text-[#D4D4D8]">AI-native incident management</div><h1 className="text-6xl font-semibold leading-[1.05] tracking-tight text-[#111827]">Understand incidents. Predict risk. Resolve faster.</h1></div>
         <div className="text-sm text-[#4B5563]">Tenant-isolated · Evidence-based · Human-approved</div>
       </section>
@@ -64,7 +64,7 @@ export function LoginPage() {
           <label className="block mt-4 text-sm font-medium text-[#111827]">Password<input name="password" type="password" required className="mt-2 w-full rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-[#111827] outline-none focus:border-[#4F46E5]" /></label>
           {error && <div className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{error}</div>}
           <button disabled={loading} className="mt-6 w-full rounded-xl bg-[#1D4ED8] px-4 py-3 font-semibold text-white disabled:opacity-60">{loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create workspace'}</button>
-          <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="mt-4 w-full text-sm text-[#4B5563]">{mode === 'login' ? 'New to IncidentSense? Create an organization' : 'Already have an account? Sign in'}</button>
+          <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="mt-4 w-full text-sm text-[#4B5563]">{mode === 'login' ? 'New to TriageStrand? Create an organization' : 'Already have an account? Sign in'}</button>
         </form>
       </section>
     </main>

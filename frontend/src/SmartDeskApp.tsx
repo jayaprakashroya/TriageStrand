@@ -46,7 +46,7 @@ function AuthScreen() {
 
   return <main className="min-h-screen bg-[radial-gradient(circle_at_top,#16304c,#08111f_55%,#050a12)] text-slate-100 grid lg:grid-cols-[1.1fr_.9fr]">
     <section className="hidden lg:flex flex-col justify-between p-12 border-r border-white/5">
-      <div className="text-xl font-semibold flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950 font-black">I</span>IncidentSense</div>
+      <div className="text-xl font-semibold flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950 font-black">T</span>TriageStrand</div>
       <div className="max-w-xl"><div className="text-cyan-300 text-sm font-medium mb-4">AI-native incident management</div><h1 className="text-6xl font-semibold leading-[1.05] tracking-tight">Understand incidents. Predict risk. Resolve faster.</h1><p className="mt-6 text-xl text-slate-300">Contextual intelligence for every ticket, grounded in your organization's private knowledge.</p></div>
       <div className="text-sm text-slate-500">Tenant-isolated · Evidence-based · Human-approved</div>
     </section>
@@ -58,7 +58,7 @@ function AuthScreen() {
       {error && <div className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{error}</div>}
       <button disabled={loading} className="mt-6 w-full rounded-xl bg-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-60">{loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create workspace'}</button>
       <button type="button" onClick={async () => { const email = (new FormData(document.querySelector('form') as HTMLFormElement).get('email') as string) || ''; await apiClient.post('/auth/password-reset/request/', { email }); setError('If the account exists, password reset instructions are available.'); }} className="mt-3 text-sm text-cyan-300">Forgot password?</button>
-      <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="mt-4 w-full text-sm text-slate-400">{mode === 'login' ? 'New to IncidentSense? Create an organization' : 'Already have an account? Sign in'}</button>
+      <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="mt-4 w-full text-sm text-slate-400">{mode === 'login' ? 'New to TriageStrand? Create an organization' : 'Already have an account? Sign in'}</button>
     </form></section>
   </main>
 }
@@ -138,7 +138,7 @@ function Shell() {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
       <aside className="fixed inset-y-0 left-0 w-64 bg-slate-950 text-white p-5 flex flex-col">
-        <div className="flex items-center gap-3 px-2 py-2 text-lg font-semibold"><span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950">I</span>IncidentSense</div>
+        <div className="flex items-center gap-3 px-2 py-2 text-lg font-semibold"><span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950">T</span>TriageStrand</div>
         <nav className="mt-8 space-y-1">
           <Link className="block rounded-xl px-3 py-2.5 bg-white/10 text-cyan-300" to="/dashboard">Overview</Link>
           <Link className="block rounded-xl px-3 py-2.5 text-slate-300 hover:bg-white/5" to="/tickets">Incidents</Link>

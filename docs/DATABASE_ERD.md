@@ -1,4 +1,4 @@
-# IncidentSense Database ERD and Schema Plan
+# TriageStrand Database ERD and Schema Plan
 
 ## ERD overview
 

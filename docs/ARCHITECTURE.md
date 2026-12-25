@@ -1,4 +1,4 @@
-# IncidentSense Architecture
+# TriageStrand Architecture
 
 ```text
 React + TypeScript

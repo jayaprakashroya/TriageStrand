@@ -1,8 +1,8 @@
-# IncidentSense Architecture Proposal
+# TriageStrand Architecture Proposal
 
 ## 1. Executive approach
 
-IncidentSense should be implemented as a modular Django monolith for the first releases, with Django apps isolated by domain and independently scaleable runtime components. This reduces integration risk while preserving clear boundaries for future service extraction.
+TriageStrand should be implemented as a modular Django monolith for the first releases, with Django apps isolated by domain and independently scaleable runtime components. This reduces integration risk while preserving clear boundaries for future service extraction.
 
 The architecture is AI-native: tickets, documents and resolutions are first-class inputs to asynchronous embedding, retrieval, classification and RCA workflows. AI is advisory; status, priority, assignment and publishing changes require explicit application rules and human approval where specified.
 

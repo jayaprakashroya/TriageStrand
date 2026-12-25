@@ -92,7 +92,7 @@ class PasswordResetRequestView(APIView):
                 token_hash=hashlib.sha256(token.encode()).hexdigest(),
                 expires_at=timezone.now() + timedelta(hours=1),
             )
-            send_mail('Reset your IncidentSense password', f'Password reset token: {token}', None, [user.email], fail_silently=True)
+            send_mail('Reset your TriageStrand password', f'Password reset token: {token}', None, [user.email], fail_silently=True)
         return Response({'detail': 'If the account exists, password reset instructions have been sent.'})
 
 
@@ -139,7 +139,7 @@ class InviteUserView(APIView):
             email=email,
             defaults={'role': role, 'invited_by': request.user, 'token_hash': hashlib.sha256(token.encode()).hexdigest(), 'expires_at': timezone.now() + timedelta(days=7), 'accepted_at': None},
         )
-        send_mail('You have been invited to IncidentSense', f'Invitation token: {token}', None, [email], fail_silently=True)
+        send_mail('You have been invited to TriageStrand', f'Invitation token: {token}', None, [email], fail_silently=True)
         return Response({'id': str(invitation.id), 'email': email, 'role': role.name, 'expires_at': invitation.expires_at}, status=status.HTTP_201_CREATED)
 
 
@@ -215,7 +215,7 @@ class EmailVerificationRequestView(APIView):
             user=request.user,
             defaults={'token_hash': hashlib.sha256(token.encode()).hexdigest(), 'expires_at': timezone.now() + timedelta(days=2), 'verified_at': None},
         )
-        send_mail('Verify your IncidentSense email', f'Email verification token: {token}', None, [request.user.email], fail_silently=True)
+        send_mail('Verify your TriageStrand email', f'Email verification token: {token}', None, [request.user.email], fail_silently=True)
         return Response({'detail': 'Verification email sent.', 'expires_at': verification.expires_at})
 
 

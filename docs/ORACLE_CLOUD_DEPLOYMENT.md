@@ -1,6 +1,6 @@
 # Oracle Cloud Always Free Deployment
 
-This guide deploys IncidentSense on an Oracle Cloud Always Free Ubuntu ARM VM with Docker Compose, PostgreSQL/pgvector, Redis, Nginx, Cloudflare R2, Let's Encrypt, and Celery.
+This guide deploys TriageStrand on an Oracle Cloud Always Free Ubuntu ARM VM with Docker Compose, PostgreSQL/pgvector, Redis, Nginx, Cloudflare R2, Let's Encrypt, and Celery.
 
 ## Architecture
 
@@ -57,8 +57,8 @@ Copy the project files to the VM, or clone the repository:
 
 ```bash
 cd ~
-git clone <repository-url> incidentsense
-cd incidentsense
+git clone <repository-url> triagestrand
+cd triagestrand
 chmod +x scripts/setup-oracle-arm.sh scripts/deploy-oracle.sh scripts/backup-postgres.sh
 ./scripts/setup-oracle-arm.sh
 ```
@@ -206,7 +206,7 @@ crontab -e
 ```
 
 ```cron
-0 3 * * * cd /home/ubuntu/incidentsense && POSTGRES_USER=incident_sense POSTGRES_DB=incident_sense ./scripts/backup-postgres.sh >> ./backups/backup.log 2>&1
+0 3 * * * cd /home/ubuntu/triagestrand && POSTGRES_USER=incident_sense POSTGRES_DB=incident_sense ./scripts/backup-postgres.sh >> ./backups/backup.log 2>&1
 ```
 
 Restore a backup manually:
@@ -235,7 +235,7 @@ Copy important database backups outside Oracle Cloud and test restoration period
 ## 10. Updating the Deployment
 
 ```bash
-cd ~/incidentsense
+cd ~/triagestrand
 git pull
 ./scripts/deploy-oracle.sh app.example.com
 ```

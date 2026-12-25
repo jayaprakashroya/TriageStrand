@@ -46,6 +46,7 @@ class Ticket(models.Model):
     sla_deadline = models.DateTimeField(null=True, blank=True)
     first_response_at = models.DateTimeField(null=True, blank=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
+    resolution_notes = models.TextField(blank=True)
     ai_embedding = VectorField(dimensions=384, null=True, blank=True)
     custom_fields = models.JSONField(default=dict, blank=True)
     embedding_model = models.CharField(max_length=100, blank=True)

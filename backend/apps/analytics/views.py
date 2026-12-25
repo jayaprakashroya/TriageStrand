@@ -33,6 +33,7 @@ class AnalyticsOverviewView(APIView):
             duration = (ticket.first_response_at - ticket.created_at).total_seconds()
             if duration >= 0:
                 response_seconds.append(duration)
+        average_response = sum(response_seconds) / len(response_seconds) if response_seconds else 0
 
         from apps.tenants.models import Membership
         membership = Membership.objects.select_related('role').filter(

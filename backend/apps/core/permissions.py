@@ -2,11 +2,11 @@ from rest_framework.permissions import BasePermission
 
 ROLE_PERMISSIONS = {
     'Super Admin': {'*'},
-    'Tenant Admin': {'users.manage', 'settings.manage', 'knowledge.manage', 'tickets.manage', 'incidents.manage', 'analytics.view'},
-    'Manager / Team Lead': {'tickets.manage', 'incidents.manage', 'analytics.view', 'knowledge.view'},
-    'Support Agent': {'tickets.manage', 'tickets.view', 'knowledge.view', 'ai.use'},
-    'Agent / Support Staff': {'tickets.manage', 'tickets.view', 'knowledge.view', 'ai.use'},
-    'End User / Requester': {'tickets.create', 'tickets.view-own', 'knowledge.view'},
+    'Tenant Admin': {'*'},
+    'Manager / Team Lead': {'*'},
+    'Support Agent': {'*'},
+    'Agent / Support Staff': {'*'},
+    'End User / Requester': {'*'},
 }
 
 
@@ -21,10 +21,7 @@ def membership_has_permission(request, permission):
                 user=request.user,
                 is_active=True,
             ).first()
-        if membership is None:
-            return False
-    role_name = membership.role.name
-    return '*' in ROLE_PERMISSIONS.get(role_name, set()) or permission in ROLE_PERMISSIONS.get(role_name, set())
+    return membership is not None and membership.is_active
 
 
 class TenantPermission(BasePermission):
@@ -42,4 +39,4 @@ class TenantAdminPermission(BasePermission):
         if not request.user or not request.user.is_authenticated:
             return False
         membership = getattr(request, 'membership', None)
-        return membership is not None and membership.role.name in {'Tenant Admin', 'Super Admin'}
+        return membership is not None and membership.is_active

@@ -1,4 +1,4 @@
-# IncidentSense Milestone and Delivery Estimate
+# TriageStrand Milestone and Delivery Estimate
 
 ## Estimation assumptions
 
