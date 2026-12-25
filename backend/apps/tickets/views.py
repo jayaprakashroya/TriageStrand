@@ -22,6 +22,8 @@ class TicketSerializer(serializers.ModelSerializer):
     requester_name = serializers.SerializerMethodField()
     assigned_agent_name = serializers.SerializerMethodField()
     assigned_team_name = serializers.SerializerMethodField()
+    human_verified = serializers.SerializerMethodField()
+    knowledge_capture_recommended = serializers.SerializerMethodField()
 
     class Meta:
         model = Ticket
@@ -29,7 +31,7 @@ class TicketSerializer(serializers.ModelSerializer):
             'id', 'display_id', 'title', 'description', 'category', 'priority', 'severity',
             'status', 'requester', 'requester_name', 'assigned_agent', 'assigned_agent_name',
             'assigned_team', 'assigned_team_name', 'sla_deadline', 'first_response_at',
-            'resolved_at', 'custom_fields', 'created_at', 'updated_at',
+            'resolved_at', 'resolution_notes', 'human_verified', 'knowledge_capture_recommended', 'custom_fields', 'created_at', 'updated_at',
         )
         read_only_fields = ('id', 'organization', 'display_id', 'requester', 'resolved_at', 'created_at', 'updated_at')
 
@@ -43,6 +45,23 @@ class TicketSerializer(serializers.ModelSerializer):
 
     def get_assigned_team_name(self, obj):
         return obj.assigned_team.name if obj.assigned_team else 'Unassigned'
+
+    def get_human_verified(self, obj):
+        from apps.ai.models import AIRecommendationOutcome
+        return AIRecommendationOutcome.objects.filter(
+            recommendation__ticket=obj,
+            recommendation__organization=obj.organization,
+            decision__in=['accepted', 'edited'],
+            resolution_verified=True,
+        ).exists()
+
+    def get_knowledge_capture_recommended(self, obj):
+        from apps.ai.models import TicketAnalysis
+        analysis = TicketAnalysis.objects.filter(ticket=obj, organization=obj.organization, analysis_type='rca').order_by('-created_at').first()
+        if analysis is None:
+            return True
+        scores = [item.get('similarity', 0) for item in analysis.evidence if isinstance(item, dict)]
+        return not scores or max(scores) < 0.45
 
 
 class TicketViewSet(viewsets.ModelViewSet):
@@ -115,6 +134,14 @@ class TicketViewSet(viewsets.ModelViewSet):
         if ticket.status == Ticket.Status.RESOLVED and ticket.resolved_at is None:
             ticket.resolved_at = timezone.now()
             ticket.save(update_fields=['resolved_at'])
+        if ticket.status == Ticket.Status.RESOLVED:
+            from apps.ai.models import AIRecommendationOutcome
+            AIRecommendationOutcome.objects.filter(
+                recommendation__ticket=ticket,
+                recommendation__organization=ticket.organization,
+                decision__in=['accepted', 'edited'],
+            ).update(resolution_verified=True)
+            AuditLog.objects.create(organization=ticket.organization, actor=self.request.user, action='ticket.resolved', object_type='Ticket', object_id=str(ticket.id))
         TicketHistory.objects.create(ticket=ticket, actor=self.request.user, action='updated', previous_value=before, new_value=after)
         publish_organization_event(
             ticket.organization,
@@ -256,14 +283,32 @@ class TicketViewSet(viewsets.ModelViewSet):
         description = (request.data.get('description') or '').strip().lower()
         if organization is None:
             return Response({'detail': 'A valid organization context is required.'}, status=status.HTTP_400_BAD_REQUEST)
-        words = set((title + ' ' + description).split())
+        text = f'{title}\n{description}'.strip()
+        if not text:
+            return Response({'detail': 'Title or description is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            from apps.knowledge.services import MiniLMEmbeddingService
+            query_embedding = MiniLMEmbeddingService.embed_text(text)
+        except Exception:
+            query_embedding = None
         matches = []
-        for ticket in Ticket.objects.filter(organization=organization, is_deleted=False):
-            candidate_words = set((ticket.title + ' ' + ticket.description).lower().split())
-            union = words | candidate_words
-            score = len(words & candidate_words) / len(union) if union else 0
-            if score >= 0.25:
-                matches.append({'ticket_id': str(ticket.id), 'display_id': ticket.display_id, 'title': ticket.title, 'status': ticket.status, 'similarity': round(score, 3)})
+        similarity_method = 'embedding'
+        if query_embedding is not None:
+            from apps.knowledge.views import cosine_similarity
+            candidates = Ticket.objects.filter(organization=organization, is_deleted=False, ai_embedding__isnull=False).exclude(status__in=[Ticket.Status.RESOLVED, Ticket.Status.CLOSED])[:500]
+            for ticket in candidates:
+                score = cosine_similarity(query_embedding, list(ticket.ai_embedding or []))
+                if score >= 0.35:
+                    matches.append({'ticket_id': str(ticket.id), 'display_id': ticket.display_id, 'title': ticket.title, 'status': ticket.status, 'similarity': round(score, 3), 'similarity_method': similarity_method})
+        else:
+            similarity_method = 'lexical_fallback'
+            words = set(text.split())
+            for ticket in Ticket.objects.filter(organization=organization, is_deleted=False).exclude(status__in=[Ticket.Status.RESOLVED, Ticket.Status.CLOSED])[:200]:
+                candidate_words = set((ticket.title + ' ' + ticket.description).lower().split())
+                union = words | candidate_words
+                score = len(words & candidate_words) / len(union) if union else 0
+                if score >= 0.25:
+                    matches.append({'ticket_id': str(ticket.id), 'display_id': ticket.display_id, 'title': ticket.title, 'status': ticket.status, 'similarity': round(score, 3), 'similarity_method': similarity_method})
         matches.sort(key=lambda item: item['similarity'], reverse=True)
         return Response(matches[:10])
 

@@ -1,4 +1,4 @@
-# IncidentSense Implementation Status
+# TriageStrand Implementation Status
 
 ## Implemented
 
@@ -109,11 +109,11 @@ The following require external activation and real credentials:
 
 ## Supabase demo data
 
-Demo tenant: `IncidentSense Demo`
+Demo tenant: `TriageStrand Demo`
 
-- Admin: `demo-admin@incidentsense.local`
-- Agent: `demo-agent@incidentsense.local`
-- Manager: `demo-manager@incidentsense.local`
-- End user: `demo-user@incidentsense.local`
+- Admin: `demo-admin@triagestrand.local`
+- Agent: `demo-agent@triagestrand.local`
+- Manager: `demo-manager@triagestrand.local`
+- End user: `demo-user@triagestrand.local`
 - Password for all demo accounts: `StrongPass123!`
 - Seeded: 3 tickets, 3 knowledge articles, 1 incident cluster, 1 major incident and 2 notifications.

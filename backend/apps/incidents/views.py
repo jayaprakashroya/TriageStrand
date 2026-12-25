@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.incidents.models import IncidentCluster, MajorIncident
 from apps.core.tenancy import get_request_organization
+from apps.core.models import AuditLog
 
 
 class IncidentClusterView(APIView):
@@ -55,6 +56,9 @@ class MajorIncidentView(APIView):
         return Response([{
             'id': str(item.id), 'title': item.title, 'status': item.status,
             'summary': item.summary, 'post_mortem': item.post_mortem,
+            'cluster_id': str(item.cluster_id) if item.cluster_id else None,
+            'cluster_title': item.cluster.title if item.cluster_id else None,
+            'ticket_count': item.cluster.ticket_count if item.cluster_id else 0,
         } for item in incidents])
 
     def post(self, request):
@@ -62,15 +66,23 @@ class MajorIncidentView(APIView):
         if organization is None:
             return Response({'detail': 'A valid organization context is required.'}, status=status.HTTP_400_BAD_REQUEST)
         title = (request.data.get('title') or '').strip()
+        cluster_id = request.data.get('cluster_id')
+        cluster = IncidentCluster.objects.filter(id=cluster_id, organization=organization).first() if cluster_id else None
+        if cluster_id and cluster is None:
+            return Response({'detail': 'Cluster not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not title and cluster:
+            title = cluster.title
         if not title:
             return Response({'detail': 'Title is required.'}, status=status.HTTP_400_BAD_REQUEST)
         incident = MajorIncident.objects.create(
             organization=organization,
+            cluster=cluster,
             title=title,
-            summary=request.data.get('summary', ''),
+            summary=request.data.get('summary') or (f'Early-warning cluster containing {cluster.ticket_count} semantically similar tickets.' if cluster else ''),
             status='proposed',
         )
-        return Response({'id': str(incident.id), 'title': incident.title, 'status': incident.status}, status=status.HTTP_201_CREATED)
+        AuditLog.objects.create(organization=organization, actor=request.user, action='major_incident.proposed', object_type='MajorIncident', object_id=str(incident.id))
+        return Response({'id': str(incident.id), 'title': incident.title, 'status': incident.status, 'cluster_id': str(cluster.id) if cluster else None}, status=status.HTTP_201_CREATED)
 
     def patch(self, request):
         organization = get_request_organization(request)
@@ -85,9 +97,37 @@ class MajorIncidentView(APIView):
         if incident is None:
             return Response({'detail': 'Major incident not found.'}, status=status.HTTP_404_NOT_FOUND)
         if request.data.get('approve'):
+            broadcast_message = (request.data.get('broadcast_message') or '').strip()
+            if incident.cluster_id and not broadcast_message:
+                return Response({'detail': 'A human-reviewed broadcast message is required to approve this cluster incident.'}, status=status.HTTP_400_BAD_REQUEST)
             incident.status = 'approved'
             incident.approved_by = request.user
             incident.save(update_fields=['status', 'approved_by', 'updated_at'])
+            AuditLog.objects.create(organization=organization, actor=request.user, action='major_incident.approved', object_type='MajorIncident', object_id=str(incident.id))
+            if incident.cluster_id and broadcast_message:
+                from apps.tickets.models import TicketComment
+                from apps.notifications.models import Notification
+                from apps.core.realtime import publish_organization_event
+                affected_tickets = incident.cluster.tickets.filter(organization=organization, is_deleted=False).select_related('requester')
+                recipient_ids = set()
+                for ticket in affected_tickets:
+                    TicketComment.objects.create(ticket=ticket, author=request.user, body=broadcast_message, is_internal=False)
+                    recipient_ids.add(ticket.requester_id)
+                for recipient_id in recipient_ids:
+                    Notification.objects.create(
+                        organization=organization,
+                        recipient_id=recipient_id,
+                        event_type='major_incident.broadcast',
+                        title=f'Update: {incident.title}',
+                        body=broadcast_message[:500],
+                        payload={'major_incident_id': str(incident.id), 'cluster_id': str(incident.cluster_id)},
+                    )
+                publish_organization_event(organization, 'major_incident.broadcast', {
+                    'major_incident_id': str(incident.id),
+                    'cluster_id': str(incident.cluster_id),
+                    'ticket_count': len(recipient_ids),
+                    'title': incident.title,
+                })
         if 'post_mortem' in request.data:
             incident.post_mortem = request.data['post_mortem']
             incident.save(update_fields=['post_mortem', 'updated_at'])

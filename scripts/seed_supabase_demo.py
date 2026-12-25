@@ -27,8 +27,8 @@ from apps.tickets.models import (
 
 
 organization, _ = Organization.objects.get_or_create(
-    slug="incident-sense-demo",
-    defaults={"name": "IncidentSense Demo", "status": "active"},
+    slug="triagestrand-demo",
+    defaults={"name": "TriageStrand Demo", "status": "active"},
 )
 
 roles = {}
@@ -53,13 +53,13 @@ def get_or_create_user(email, name):
     return user
 
 
-admin = get_or_create_user("demo-admin@incidentsense.local", "Demo Admin")
-agent = get_or_create_user("demo-agent@incidentsense.local", "Alex Agent")
-manager = get_or_create_user("demo-manager@incidentsense.local", "Morgan Manager")
-requester = get_or_create_user("demo-user@incidentsense.local", "Taylor User")
-agent_two = get_or_create_user("demo-agent2@incidentsense.local", "Jamie Support")
-agent_three = get_or_create_user("demo-agent3@incidentsense.local", "Chris Infrastructure")
-requester_two = get_or_create_user("demo-user2@incidentsense.local", "Jordan Employee")
+admin = get_or_create_user("demo-admin@triagestrand.local", "Demo Admin")
+agent = get_or_create_user("demo-agent@triagestrand.local", "Alex Agent")
+manager = get_or_create_user("demo-manager@triagestrand.local", "Morgan Manager")
+requester = get_or_create_user("demo-user@triagestrand.local", "Taylor User")
+agent_two = get_or_create_user("demo-agent2@triagestrand.local", "Jamie Support")
+agent_three = get_or_create_user("demo-agent3@triagestrand.local", "Chris Infrastructure")
+requester_two = get_or_create_user("demo-user2@triagestrand.local", "Jordan Employee")
 
 Membership.objects.update_or_create(
     organization=organization,

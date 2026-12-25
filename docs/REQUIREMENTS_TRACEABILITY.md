@@ -1,4 +1,4 @@
-# IncidentSense Requirements Traceability
+# TriageStrand Requirements Traceability
 
 This matrix maps the specification's major requirement areas to implementation modules and acceptance evidence.
 

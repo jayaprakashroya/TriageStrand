@@ -182,8 +182,8 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'IncidentSense API',
-    'DESCRIPTION': 'IncidentSense AI-native multi-tenant IT support API',
+    'TITLE': 'TriageStrand API',
+    'DESCRIPTION': 'TriageStrand AI-native multi-tenant IT support API',
     'VERSION': '1.0.0',
 }
 
@@ -203,7 +203,7 @@ GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
 
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@incidentsense.local')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@triagestrand.local')
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'

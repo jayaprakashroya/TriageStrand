@@ -1,4 +1,4 @@
-# IncidentSense
+# TriageStrand
 
 AI-powered, multi-tenant IT support and intelligent incident-management platform.
 

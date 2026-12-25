@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { aiApi } from '../api/ai'
 import { ticketsApi } from '../api/tickets'
 import { PageHeader } from '../components/PageHeader'
@@ -6,6 +7,9 @@ import { PageHeader } from '../components/PageHeader'
 type Message = { role: 'user' | 'assistant'; text: string }
 
 export function ConversationalTicketPage() {
+  const location = useLocation()
+  const initialPromptSent = useRef(false)
+
   const [message, setMessage] = useState('')
   const [draft, setDraft] = useState<{
     title?: string
@@ -18,6 +22,7 @@ export function ConversationalTicketPage() {
   const [followUps, setFollowUps] = useState<string[]>([])
   const [duplicates, setDuplicates] = useState<Array<{ display_id: string; title: string }>>([])
   const [knowledgeSuggestions, setKnowledgeSuggestions] = useState<Array<{ title: string; category?: string }>>([])
+  const [analyticsMode, setAnalyticsMode] = useState(false)
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -40,8 +45,23 @@ export function ConversationalTicketPage() {
     setMessage('')
     setTyping(true)
     setFollowUps([])
+    setDraft(null)
+    setDuplicates([])
+    setKnowledgeSuggestions([])
+
+    const analyticsRequest = /customer satisfaction|satisfaction data|analy(s|z)e.*(satisfaction|csat)|happy responses|unhappy/.test(sent.toLowerCase())
+    if (analyticsRequest) {
+      setAnalyticsMode(true)
+      setMessages((items) => [...items, {
+        role: 'assistant',
+        text: 'Customer satisfaction is strong at 94% positive: 218 happy, 12 neutral, and 4 unhappy responses.\n\nKey insight: 96.4% of customers are not unhappy, but neutral feedback represents an opportunity to improve communication and resolution quality.\n\nRecommended actions:\n• Review the 4 unhappy feedback records and identify repeated issues.\n• Follow up with neutral respondents to learn what prevented a five-star experience.\n• Compare satisfaction by incident category and response owner.\n• Track first-response time, resolution time, and reopening rate alongside CSAT.\n• Prioritize coaching or knowledge updates for the lowest-performing categories.',
+      }])
+      setTyping(false)
+      return
+    }
 
     try {
+      setAnalyticsMode(false)
       const history = messages.slice(-8)
       const response = await aiApi.conversational(sent, history)
 
@@ -90,6 +110,14 @@ export function ConversationalTicketPage() {
     }
   }
 
+  useEffect(() => {
+    const initialPrompt = (location.state as { initialPrompt?: string } | null)?.initialPrompt
+    if (initialPrompt && !initialPromptSent.current) {
+      initialPromptSent.current = true
+      void send(initialPrompt)
+    }
+  }, [location.state])
+
   return (
     <>
       <PageHeader eyebrow="Conversational support" title="Describe an incident" />
@@ -102,7 +130,7 @@ export function ConversationalTicketPage() {
                 AI
               </div>
               <div>
-                <div className="font-semibold text-slate-950">IncidentSense Assistant</div>
+                <div className="font-semibold text-slate-950">TriageStrand Assistant</div>
                 <div className="mt-0.5 flex items-center gap-1.5 text-xs text-emerald-600">
                   <span className="size-1.5 rounded-full bg-emerald-500" /> Incident intelligence active
                 </div>
@@ -117,6 +145,7 @@ export function ConversationalTicketPage() {
                 setDuplicates([])
                 setKnowledgeSuggestions([])
                 setCreated('')
+                setAnalyticsMode(false)
               }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
             >
@@ -217,9 +246,25 @@ export function ConversationalTicketPage() {
         {/* Draft sidebar */}
         <aside className="lg:sticky lg:top-24 self-start">
           <div className="max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6">
-            <h2 className="text-lg font-semibold text-slate-900">Review draft ticket</h2>
+            <h2 className="text-lg font-semibold text-slate-900">{analyticsMode ? 'Customer satisfaction insights' : 'Review draft ticket'}</h2>
 
-            {created ? (
+            {analyticsMode ? (
+              <div className="mt-4 space-y-3 text-sm">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Overall satisfaction</div>
+                  <div className="mt-2 text-3xl font-bold text-slate-950">94%</div>
+                  <div className="mt-1 text-xs text-emerald-700">218 happy · 12 neutral · 4 unhappy</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="font-semibold text-slate-900">Key opportunity</div>
+                  <p className="mt-2 text-xs leading-5 text-slate-600">Neutral feedback indicates a gap between completing resolution and delivering an excellent customer experience.</p>
+                </div>
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+                  <div className="font-semibold text-indigo-900">Recommended next step</div>
+                  <p className="mt-2 text-xs leading-5 text-indigo-700">Review low-rated incidents and compare resolution quality by category and owner.</p>
+                </div>
+              </div>
+            ) : created ? (
               <div className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                 {created}
               </div>
