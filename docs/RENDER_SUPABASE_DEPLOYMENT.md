@@ -76,7 +76,7 @@ Use this value for:
 
 ## 3. Supabase Storage
 
-Create a private storage bucket in the Supabase dashboard, for example `incident-sense-files`.
+Create a private storage bucket in the Supabase dashboard, for example `triagestrand-files`.
 
 Supabase Storage exposes an S3-compatible protocol for server-side access. In the Supabase project, open the S3 settings or Storage settings and create S3 access keys.
 
@@ -120,12 +120,12 @@ Before deployment:
 Example environment values:
 
 ```text
-DJANGO_ALLOWED_HOSTS=incidentsense-backend.onrender.com
-CORS_ALLOWED_ORIGINS=https://incidentsense.vercel.app
+DJANGO_ALLOWED_HOSTS=triagestrand-backend.onrender.com
+CORS_ALLOWED_ORIGINS=https://your-triagestrand-project.vercel.app
 DATABASE_URL=postgresql://...
 REDIS_URL=rediss://...
 GEMINI_API_KEY=...
-SUPABASE_STORAGE_BUCKET_NAME=incident-sense-files
+SUPABASE_STORAGE_BUCKET_NAME=triagestrand-files
 SUPABASE_S3_ENDPOINT_URL=https://PROJECT_REF.storage.supabase.co/storage/v1/s3
 SUPABASE_S3_REGION=us-east-1
 AWS_ACCESS_KEY_ID=...
@@ -149,8 +149,8 @@ A free web service may sleep after inactivity. This can affect API startup and W
 
 The blueprint creates:
 
-- `incidentsense-celery`: Celery worker
-- `incidentsense-celery-beat`: Database-backed Celery Beat scheduler
+- `triagestrand-celery`: Celery worker
+- `triagestrand-celery-beat`: Database-backed Celery Beat scheduler
 
 Use the same `DATABASE_URL` and `REDIS_URL` for every service.
 
@@ -162,7 +162,7 @@ Before relying on Celery:
 
 ## 6. Vercel Frontend
 
-In Vercel:
+In Vercel, import the repository and set **Root Directory** to `frontend`. Keep the Vercel project connected to the branch you want to deploy (`main` for production or the feature branch for a preview). Set the build command to `npm run build` and output directory to `dist`.
 
 1. Import the repository.
 2. Set **Root Directory** to `frontend`.
@@ -173,13 +173,15 @@ In Vercel:
 Environment variables:
 
 ```text
-VITE_API_BASE_URL=https://incidentsense-backend.onrender.com/api/v1
-VITE_WS_HOST=incidentsense-backend.onrender.com
+VITE_API_BASE_URL=https://triagestrand-backend.onrender.com/api/v1
+VITE_WS_HOST=triagestrand-backend.onrender.com
 ```
 
-`vercel.json` already configures React Router fallback routes.
+Replace the example hostnames with the exact service hostnames Render and Vercel assign to your projects. Add these variables in Vercel project settings for Production, Preview, and Development as needed, then redeploy. A template is available at `frontend/.env.production.example`; never commit real secrets.
 
-After deployment, add the Vercel hostname to Django `CORS_ALLOWED_ORIGINS`.
+`frontend/vercel.json` configures React Router fallback routes when `frontend` is the Vercel root directory.
+
+After the first Vercel deployment, set Render's `CORS_ALLOWED_ORIGINS` to the exact frontend origin (scheme and hostname only, no path), including any custom frontend domain. Set `DJANGO_ALLOWED_HOSTS` to backend hostnames only (no scheme or path), then redeploy the Render services.
 
 ## 7. Gemini
 
