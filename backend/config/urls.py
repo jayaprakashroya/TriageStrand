@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenBlacklistView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
@@ -52,6 +53,13 @@ router.register(r'knowledge/articles', KnowledgeArticleViewSet, basename='knowle
 urlpatterns = [
     path('', landing_page, name='landing'),
     path('app/', include('apps.core.ui_urls')),
+    # Keep the former React client URLs available while the Django UI becomes canonical.
+    path('', include(('apps.core.ui_urls', 'core_ui'), namespace='legacy_ui')),
+    path('ai/conversation/', RedirectView.as_view(url='/app/ai/conversation/', permanent=False)),
+    path('ai/voice/', RedirectView.as_view(url='/app/ai/voice/', permanent=False)),
+    path('ai/', RedirectView.as_view(url='/app/ai/classify/', permanent=False)),
+    path('incident-intelligence/', RedirectView.as_view(url='/app/incidents/clusters/', permanent=False)),
+    path('major-incidents/', RedirectView.as_view(url='/app/incidents/major/', permanent=False)),
     path('admin/', admin.site.urls),
     path('api/v1/auth/register/', RegisterOrganizationView.as_view()),
     path('api/v1/auth/login/', LoginView.as_view()),
