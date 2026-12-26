@@ -3,7 +3,7 @@
 {% block content %}
 <section class="workspace-heading">
   <div><span class="eyebrow">{{ membership.organization.name|upper }} · SUPPORT</span><h1>Tickets</h1><p class="muted">A focused view of requests in your organization.</p></div>
-  <div class="total-chip"><span class="status-dot"></span>{{ page.paginator.count }} total</div>
+  <div class="ticket-heading-actions"><div class="total-chip"><span class="status-dot"></span>{% if view_mode %}Board{% else %}{{ page.paginator.count }} total{% endif %}</div><a class="secondary-button {% if not view_mode %}selected-view{% endif %}" href="?q={{ search|urlencode }}&status={{ status_filter|urlencode }}&priority={{ priority_filter|urlencode }}">List</a><a class="secondary-button {% if view_mode %}selected-view{% endif %}" href="?q={{ search|urlencode }}&status={{ status_filter|urlencode }}&priority={{ priority_filter|urlencode }}&view=board">Board</a><a class="primary-button compact-button" href="{% url 'core_ui:ticket-create' %}">+ New ticket</a></div>
 </section>
 <section class="panel">
   <form method="get" class="filter-bar">
@@ -15,7 +15,11 @@
     <button class="secondary-button" type="submit">Filter</button>
     {% if search or status_filter or priority_filter %}<a class="clear-link" href="{% url 'core_ui:ticket-list' %}">Clear</a>{% endif %}
   </form>
-  <div class="table-scroll">
+  {% if view_mode %}
+  <div class="ticket-kanban" aria-label="Tickets by status">
+    {% for column in board_columns %}<section class="kanban-column"><header><h2>{{ column.label }}</h2><span class="count-chip">{{ column.tickets|length }}</span></header><div class="kanban-cards">{% for ticket in column.tickets %}<a class="kanban-ticket" href="{% url 'core_ui:ticket-detail' ticket_id=ticket.id %}"><span class="ticket-id">{{ ticket.display_id }}</span><strong>{{ ticket.title }}</strong><span class="kanban-ticket-meta"><span class="priority priority-{{ ticket.priority }}"><i></i>{{ ticket.get_priority_display }}</span><span>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</span></span></a>{% empty %}<p class="empty-inline">No tickets</p>{% endfor %}</div></section>{% endfor %}
+  </div>
+  {% else %}<div class="table-scroll">
     <table>
       <thead><tr><th>Ticket</th><th>Status</th><th>Priority</th><th>Requester</th><th>Assignee</th><th>Updated</th></tr></thead>
       <tbody>
@@ -25,7 +29,7 @@
             <td><span class="pill status-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
             <td><span class="priority priority-{{ ticket.priority }}"><i></i>{{ ticket.get_priority_display }}</span></td>
             <td>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</td>
-            <td>{{ ticket.assigned_agent.get_full_name|default:ticket.assigned_agent.username|default:'Unassigned' }}</td>
+            <td>{% if ticket.assigned_agent %}{{ ticket.assigned_agent.get_full_name|default:ticket.assigned_agent.username }}{% else %}Unassigned{% endif %}</td>
             <td class="date-cell">{{ ticket.updated_at|date:'M j, Y · H:i' }}</td>
           </tr>
         {% empty %}
@@ -42,6 +46,6 @@
         {% if page.has_next %}<a class="secondary-button" href="?q={{ search|urlencode }}&status={{ status_filter|urlencode }}&priority={{ priority_filter|urlencode }}&page={{ page.next_page_number }}">Next →</a>{% endif %}
       </div>
     </nav>
-  {% endif %}
+  {% endif %}{% endif %}
 </section>
 {% endblock %}

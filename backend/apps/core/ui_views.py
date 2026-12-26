@@ -1,4 +1,5 @@
 import hashlib
+import json
 from datetime import timedelta
 from pathlib import Path
 
@@ -9,18 +10,20 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core import signing
+from django.core.serializers.json import DjangoJSONEncoder
 from django.core.files.storage import default_storage
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Avg, Count, Q
+from django.db.models.functions import TruncDate
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.accounts.models import Invitation
+from apps.accounts.models import EmailVerification, Invitation
 from apps.ai.models import TicketAnalysis
 from apps.core.models import AuditLog, CSATResponse
 from apps.incidents.models import IncidentCluster, MajorIncident
@@ -70,6 +73,10 @@ def _ui_context(request, membership=None, **extra):
             membership.organization.notifications.filter(recipient=request.user, is_read=False).count()
             if membership and request.user.is_authenticated else 0
         ),
+        'recent_notifications': (
+            membership.organization.notifications.filter(recipient=request.user).order_by('-created_at')[:5]
+            if membership and request.user.is_authenticated else ()
+        ),
         **extra,
     }
 
@@ -105,6 +112,27 @@ def _ticket_queryset(organization):
     return Ticket.objects.filter(organization=organization, is_deleted=False).select_related(
         'requester', 'assigned_agent', 'assigned_team'
     )
+
+
+def _ticket_activity_trend(tickets, days):
+    today = timezone.localdate()
+    start_date = today - timedelta(days=days - 1)
+    counts = {
+        item['day']: item['count']
+        for item in tickets.filter(created_at__date__gte=start_date).annotate(
+            day=TruncDate('created_at', tzinfo=timezone.get_current_timezone())
+        ).values('day').annotate(count=Count('id'))
+    }
+    maximum = max(counts.values(), default=0)
+    return [
+        {
+            'date': start_date + timedelta(days=index),
+            'label': (start_date + timedelta(days=index)).strftime('%b %d').replace(' 0', ' '),
+            'count': counts.get(start_date + timedelta(days=index), 0),
+            'height': max(7, round(counts.get(start_date + timedelta(days=index), 0) * 100 / maximum)) if maximum else 7,
+        }
+        for index in range(days)
+    ]
 
 
 def workspace_home(request):
@@ -231,11 +259,11 @@ def dashboard(request):
     priority_count = tickets.filter(priority__in=('high', 'urgent'), status__in=OPEN_STATUSES).count()
     responded = [
         max(0, round((ticket.first_response_at - ticket.created_at).total_seconds()))
-        for ticket in tickets.filter(first_response_at__isnull=False).only('first_response_at', 'created_at')
+        for ticket in tickets.filter(first_response_at__isnull=False)
     ]
     resolved_durations = [
         max(0, round((ticket.resolved_at - ticket.created_at).total_seconds()))
-        for ticket in tickets.filter(resolved_at__isnull=False).only('resolved_at', 'created_at')
+        for ticket in tickets.filter(resolved_at__isnull=False)
     ]
     recent = tickets.order_by('-updated_at')[:8]
     category_counts = tickets.values('category').annotate(count=Count('id')).order_by('-count')[:6]
@@ -245,6 +273,8 @@ def dashboard(request):
     )
     today = timezone.localdate()
     resolved_today = tickets.filter(resolved_at__date=today).count()
+    range_value = request.GET.get('range', '30')
+    range_days = int(range_value) if range_value in {'7', '30', '90'} else 30
     return render(request, 'core_ui/dashboard.html', _ui_context(
         request,
         membership,
@@ -255,6 +285,8 @@ def dashboard(request):
         average_first_response=round(sum(responded) / len(responded)) if responded else None,
         average_resolution=round(sum(resolved_durations) / len(resolved_durations)) if resolved_durations else None,
         resolved_today=resolved_today,
+        range_days=range_days,
+        activity_trend=_ticket_activity_trend(tickets, range_days),
         recent_tickets=recent,
         category_counts=category_counts,
         clusters=clusters,
@@ -291,7 +323,21 @@ def ticket_list(request):
     else:
         priority_filter = ''
 
-    page = Paginator(tickets.order_by('-created_at'), 20).get_page(request.GET.get('page'))
+    view_mode = request.GET.get('view') == 'board'
+    if view_mode:
+        board_tickets = list(tickets.order_by('-updated_at')[:300])
+        board_columns = [
+            {
+                'value': value,
+                'label': label,
+                'tickets': [ticket for ticket in board_tickets if ticket.status == value],
+            }
+            for value, label in Ticket.Status.choices
+        ]
+        page = None
+    else:
+        page = Paginator(tickets.order_by('-created_at'), 20).get_page(request.GET.get('page'))
+        board_columns = []
     return render(request, 'core_ui/ticket_list.html', _ui_context(
         request,
         membership,
@@ -299,6 +345,8 @@ def ticket_list(request):
         search=search,
         status_filter=status_filter,
         priority_filter=priority_filter,
+        view_mode=view_mode,
+        board_columns=board_columns,
         status_choices=Ticket.Status.choices,
         priority_choices=Ticket.Priority.choices,
     ))
@@ -369,7 +417,62 @@ def ticket_detail(request, ticket_id):
     ticket = get_object_or_404(tickets, pk=ticket_id)
     if request.method == 'POST':
         action = request.POST.get('action')
-        if action == 'comment':
+        ai_actions = {
+            'ai_rca': ('apps.ai.views', 'AnalyzeTicketView', 'post', {'ticket_id': str(ticket.id)}),
+            'ai_reply': ('apps.ai.views', 'ReplyGeneratorView', 'post', {'ticket_id': str(ticket.id), 'tone': request.POST.get('tone', 'professional')}),
+            'ai_routing': ('apps.ai.views', 'RoutingRecommendationView', 'post', {'ticket_id': str(ticket.id)}),
+            'ai_sentiment': ('apps.ai.views', 'SentimentAnalysisView', 'post', {'text': f'{ticket.title}\n{ticket.description}'}),
+            'ai_resolution': ('apps.ai.views', 'ResolutionConfidenceView', 'post', {'ticket_id': str(ticket.id), 'resolution': request.POST.get('resolution', ticket.resolution_notes)}),
+        }
+        if action in ai_actions:
+            module_name, view_name, method, data = ai_actions[action]
+            view_class = getattr(__import__(module_name, fromlist=[view_name]), view_name)
+            response = _call_tenant_ai_view(view_class, request, data, method=method)
+            result_key = f'ui_ticket_ai_{ticket.id}'
+            if response.status_code >= 400:
+                request.session[result_key] = {'error': response.data.get('detail', 'AI assistance is currently unavailable.')}
+                messages.error(request, response.data.get('detail', 'AI assistance is currently unavailable.'))
+            else:
+                safe_data = json.loads(json.dumps(response.data, cls=DjangoJSONEncoder))
+                request.session[result_key] = {'action': action, 'data': safe_data}
+                messages.success(request, 'AI guidance is ready. Review it before applying any recommendation.')
+            return redirect('core_ui:ticket-detail', ticket_id=ticket.id)
+        elif action == 'ai_decision':
+            from apps.ai.views import RecommendationOutcomeView
+
+            result_key = f'ui_ticket_ai_{ticket.id}'
+            current_result = request.session.get(result_key, {})
+            recommendation_id = (current_result.get('data') or {}).get('recommendation_id')
+            if not recommendation_id:
+                messages.error(request, 'There is no AI recommendation available to record.')
+            else:
+                response = _call_tenant_ai_view(
+                    RecommendationOutcomeView,
+                    request,
+                    {
+                        'decision': request.POST.get('decision'),
+                        'edited_payload': {'draft_reply': (request.POST.get('draft_reply') or '').strip()},
+                    },
+                    recommendation_id=recommendation_id,
+                )
+                if response.status_code >= 400:
+                    messages.error(request, response.data.get('detail', 'Unable to record this recommendation decision.'))
+                else:
+                    current_result['decision'] = response.data.get('status')
+                    request.session[result_key] = current_result
+                    messages.success(request, 'Your review decision was recorded. It did not send a reply or change ticket assignment.')
+            return redirect('core_ui:ticket-detail', ticket_id=ticket.id)
+        elif action == 'ai_similar':
+            from apps.ai.views import SimilarTicketsView
+
+            response = _call_tenant_ai_view(SimilarTicketsView, request, {}, method='get', ticket_id=str(ticket.id))
+            request.session[f'ui_ticket_ai_{ticket.id}'] = (
+                {'action': action, 'data': json.loads(json.dumps(response.data, cls=DjangoJSONEncoder))}
+                if response.status_code < 400
+                else {'error': response.data.get('detail', 'Similar ticket search is unavailable.')}
+            )
+            return redirect('core_ui:ticket-detail', ticket_id=ticket.id)
+        elif action == 'comment':
             body = (request.POST.get('body') or '').strip()
             if not body:
                 messages.error(request, 'Comment text is required.')
@@ -466,6 +569,15 @@ def ticket_detail(request, ticket_id):
     assignees = get_user_model().objects.filter(id__in=member_ids, is_active=True).order_by('first_name', 'username')
     analyses = TicketAnalysis.objects.filter(ticket=ticket, organization=membership.organization).order_by('-created_at')[:5]
     watching = ticket.watchers.filter(user=request.user).exists()
+    ai_result = request.session.get(f'ui_ticket_ai_{ticket.id}')
+    ai_tools = (
+        ('ai_rca', 'Root-cause analysis'),
+        ('ai_similar', 'Find similar tickets'),
+        ('ai_reply', 'Draft a customer reply'),
+        ('ai_routing', 'Recommend routing'),
+        ('ai_sentiment', 'Analyze sentiment'),
+        ('ai_resolution', 'Check resolution confidence'),
+    )
     return render(request, 'core_ui/ticket_detail.html', _ui_context(
         request,
         membership,
@@ -475,6 +587,8 @@ def ticket_detail(request, ticket_id):
         attachments=attachments,
         assignees=assignees,
         analyses=analyses,
+        ai_result=ai_result,
+        ai_tools=ai_tools,
         watching=watching,
         can_manage_tickets=_can_manage_tickets(membership),
         can_view_internal_notes=not _is_requester(membership),
@@ -755,15 +869,17 @@ def analytics(request):
     tickets = _ticket_queryset(organization)
     durations = [
         max(0, (ticket.resolved_at - ticket.created_at).total_seconds())
-        for ticket in tickets.filter(resolved_at__isnull=False).only('resolved_at', 'created_at')
+        for ticket in tickets.filter(resolved_at__isnull=False)
     ]
     response_durations = [
         max(0, (ticket.first_response_at - ticket.created_at).total_seconds())
-        for ticket in tickets.filter(first_response_at__isnull=False).only('first_response_at', 'created_at')
+        for ticket in tickets.filter(first_response_at__isnull=False)
     ]
     distribution = tickets.values('priority').annotate(count=Count('id')).order_by('priority')
     status_distribution = tickets.values('status').annotate(count=Count('id')).order_by('status')
     average_csat = CSATResponse.objects.filter(organization=organization).aggregate(value=Avg('score'), count=Count('id'))
+    range_value = request.GET.get('range', '30')
+    range_days = int(range_value) if range_value in {'7', '30', '90'} else 30
     return render(request, 'core_ui/analytics.html', _ui_context(
         request,
         membership,
@@ -778,6 +894,8 @@ def analytics(request):
         category_distribution=tickets.values('category').annotate(count=Count('id')).order_by('-count')[:10],
         csat_average=round(average_csat['value'], 1) if average_csat['value'] is not None else None,
         csat_count=average_csat['count'],
+        range_days=range_days,
+        activity_trend=_ticket_activity_trend(tickets, range_days),
     ))
 
 
@@ -859,21 +977,29 @@ def ai_classify(request):
     ))
 
 
-def _call_tenant_ai_view(view_class, request, data, files=None):
+def _call_tenant_ai_view(view_class, request, data, files=None, method='post', **view_kwargs):
     from rest_framework.test import APIRequestFactory, force_authenticate
 
     factory = APIRequestFactory()
     payload = dict(data)
     if files:
         payload.update(files)
-    api_request = factory.post(
-        '/internal-ui-ai/',
-        payload,
-        format='multipart' if files else 'json',
-        HTTP_X_ORGANIZATION_ID=str(request.session[SESSION_ORGANIZATION_KEY]),
-    )
+    request_method = getattr(factory, method.lower())
+    if method.lower() == 'get':
+        api_request = request_method(
+            '/internal-ui-ai/',
+            payload,
+            HTTP_X_ORGANIZATION_ID=str(request.session[SESSION_ORGANIZATION_KEY]),
+        )
+    else:
+        api_request = request_method(
+            '/internal-ui-ai/',
+            payload,
+            format='multipart' if files else 'json',
+            HTTP_X_ORGANIZATION_ID=str(request.session[SESSION_ORGANIZATION_KEY]),
+        )
     force_authenticate(api_request, user=request.user)
-    return view_class.as_view()(api_request)
+    return view_class.as_view()(api_request, **view_kwargs)
 
 
 def _create_ticket_from_draft(request, organization, draft):
@@ -944,7 +1070,14 @@ def ai_conversation(request):
                     result = response.data
                     history = (history + [
                         {'role': 'user', 'text': message},
-                        {'role': 'assistant', 'text': result.get('assistant_message', ''), 'processing_status': result.get('processing_status', '')},
+                        {
+                            'role': 'assistant',
+                            'text': result.get('assistant_message', ''),
+                            'processing_status': result.get('processing_status', ''),
+                            'follow_up_questions': result.get('follow_up_questions', []),
+                            'knowledge_suggestions': result.get('knowledge_suggestions', []),
+                            'duplicate_candidates': result.get('duplicate_candidates', []),
+                        },
                     ])[-20:]
                     request.session['ui_ai_conversation'] = history
                     structured_ticket = result.get('structured_ticket')
@@ -959,6 +1092,7 @@ def ai_conversation(request):
         request,
         membership,
         conversation=history,
+        latest_assistant=next((item for item in reversed(history) if item.get('role') == 'assistant'), {}),
         draft=draft,
         error=error,
     ))
@@ -1028,7 +1162,15 @@ def workspace_settings(request):
         return redirect('core_ui:dashboard')
     members = Membership.objects.filter(organization=membership.organization).select_related('user', 'role').order_by('user__first_name', 'user__username')
     roles = Role.objects.order_by('name')
-    return render(request, 'core_ui/settings.html', _ui_context(request, membership, members=members, roles=roles, can_manage=True))
+    verification = EmailVerification.objects.filter(user=request.user).first()
+    return render(request, 'core_ui/settings.html', _ui_context(
+        request,
+        membership,
+        members=members,
+        roles=roles,
+        can_manage=True,
+        email_verified=bool(verification and verification.verified_at),
+    ))
 
 
 @login_required(login_url='/app/login/')
@@ -1041,7 +1183,15 @@ def settings_action(request):
         messages.error(request, 'Only organization administrators can manage members.')
         return redirect('core_ui:dashboard')
     action = request.POST.get('action')
-    if action == 'invite':
+    if action == 'request_verification':
+        from apps.accounts.views import EmailVerificationRequestView
+
+        response = _call_tenant_ai_view(EmailVerificationRequestView, request, {})
+        if response.status_code >= 400:
+            messages.error(request, response.data.get('detail', 'Unable to send verification email.'))
+        else:
+            messages.success(request, response.data.get('detail', 'Verification email sent.'))
+    elif action == 'invite':
         email = (request.POST.get('email') or '').strip().lower()
         role_name = (request.POST.get('role') or 'Support Agent').strip()
         if not email:
