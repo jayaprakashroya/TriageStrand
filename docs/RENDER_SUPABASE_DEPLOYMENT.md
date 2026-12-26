@@ -17,8 +17,7 @@ Render Django/Daphne Web Service
         | +-- Cloudflare R2 for files
         +-- Gemini API
 
-Render Celery Worker
-Render Celery Beat
+Optional Render Celery Worker and Beat services (add after the web app deploys)
 ```
 
 ## Services to Create
@@ -26,7 +25,7 @@ Render Celery Beat
 1. Supabase project for PostgreSQL and pgvector.
 2. Upstash database for Redis.
 3. Cloudflare R2 bucket and API token.
-4. Render account and backend/worker services.
+4. Render account for the Django web service. Celery worker services are optional and can be added later.
 5. Vercel account or Cloudflare Pages project for React.
 6. Gemini API key.
 7. Optional SMTP account.
@@ -106,7 +105,7 @@ Cloudflare R2 and AWS S3 remain optional alternatives supported through the exis
 
 ## 4. Render Backend
 
-A `render.yaml` blueprint has been added to the repository.
+A `render.yaml` blueprint has been added to the repository. It provisions only the Django web service to reduce the number of Render resources required by the initial deployment. PostgreSQL, Redis, and file storage are external services and must be configured separately.
 
 Before deployment:
 
@@ -115,9 +114,9 @@ Before deployment:
 3. Select **New > Blueprint**.
 4. Connect the repository.
 5. Apply `render.yaml`.
-6. Replace every `sync: false` environment value.
+6. Replace every `sync: false` environment value requested by the Blueprint.
 7. Set `DJANGO_ALLOWED_HOSTS` to the Render hostname and any custom domain.
-8. Set `CORS_ALLOWED_ORIGINS` to the exact Vercel/frontend URL.
+8. Set `CORS_ALLOWED_ORIGINS` only if a separately hosted browser frontend calls the API.
 
 Example environment values:
 
@@ -147,14 +146,14 @@ python manage.py collectstatic --noinput
 
 A free web service may sleep after inactivity. This can affect API startup and WebSocket availability.
 
-## 5. Render Celery Services
+## 5. Optional Render Celery Services
 
-The blueprint creates:
+The Blueprint does not create workers. The Django web service can serve the UI and synchronous requests without them, but queued background jobs (such as document processing and embedding generation) will not be consumed until a worker is deployed. Add these services later if your Render plan has capacity:
 
 - `triagestrand-celery`: Celery worker
 - `triagestrand-celery-beat`: Database-backed Celery Beat scheduler
 
-Use the same `DATABASE_URL` and `REDIS_URL` for every service.
+When adding the services, use the same `DATABASE_URL`, `REDIS_URL`, and `DJANGO_SECRET_KEY` as the web service.
 
 Before relying on Celery:
 
