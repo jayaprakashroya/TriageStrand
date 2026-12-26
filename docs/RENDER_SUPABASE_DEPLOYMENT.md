@@ -87,11 +87,13 @@ Required values:
 SUPABASE_STORAGE_BUCKET_NAME
 SUPABASE_S3_ENDPOINT_URL
 SUPABASE_S3_REGION=us-east-1
-AWS_ACCESS_KEY_ID
-AWS_SECRET_ACCESS_KEY
-AWS_S3_SIGNATURE_VERSION=s3v4
-AWS_S3_ADDRESSING_STYLE=path
+SUPABASE_S3_ACCESS_KEY_ID
+SUPABASE_S3_SECRET_ACCESS_KEY
+SUPABASE_S3_SIGNATURE_VERSION=s3v4
+SUPABASE_S3_ADDRESSING_STYLE=path
 ```
+
+These are Supabase Storage S3 credentials, not AWS credentials. The application maps them to the AWS-named options expected by its S3-compatible storage library.
 
 The endpoint normally resembles:
 
@@ -114,26 +116,28 @@ Before deployment:
 3. Select **New > Blueprint**.
 4. Connect the repository.
 5. Apply `render.yaml`.
-6. Replace every `sync: false` environment value requested by the Blueprint.
+6. Provide the values requested by the Blueprint. Render generates `DJANGO_SECRET_KEY` automatically.
 7. Set `DJANGO_ALLOWED_HOSTS` to the Render hostname and any custom domain.
-8. Set `CORS_ALLOWED_ORIGINS` only if a separately hosted browser frontend calls the API.
+8. Provide valid Gemini, Supabase S3-compatible storage, and SMTP credentials to enable the corresponding AI, upload, and email features.
 
 Example environment values:
 
 ```text
 DJANGO_ALLOWED_HOSTS=triagestrand-backend.onrender.com
-CORS_ALLOWED_ORIGINS=https://your-triagestrand-project.vercel.app
 DATABASE_URL=postgresql://...
 REDIS_URL=rediss://...
 GEMINI_API_KEY=...
 SUPABASE_STORAGE_BUCKET_NAME=triagestrand-files
 SUPABASE_S3_ENDPOINT_URL=https://PROJECT_REF.storage.supabase.co/storage/v1/s3
-SUPABASE_S3_REGION=us-east-1
-AWS_ACCESS_KEY_ID=...
-AWS_SECRET_ACCESS_KEY=...
-AWS_S3_SIGNATURE_VERSION=s3v4
-AWS_S3_ADDRESSING_STYLE=path
+SUPABASE_S3_ACCESS_KEY_ID=...
+SUPABASE_S3_SECRET_ACCESS_KEY=...
+EMAIL_HOST=smtp.example.com
+EMAIL_HOST_USER=...
+EMAIL_HOST_PASSWORD=...
+DEFAULT_FROM_EMAIL=support@example.com
 ```
+
+`DATABASE_URL` is the Supabase PostgreSQL connection string. The bucket and S3 credentials enable durable file uploads, `GEMINI_API_KEY` enables Gemini-powered features, and SMTP settings enable outgoing email. CORS is not needed for the Django-rendered UI on the same service; configure `CORS_ALLOWED_ORIGINS` only if a separately hosted frontend calls the API.
 
 Render web start command uses the Dockerfile, which runs Daphne.
 

@@ -225,10 +225,14 @@ if AWS_STORAGE_BUCKET_NAME:
     }
     AWS_S3_REGION_NAME = os.getenv('SUPABASE_S3_REGION', '') or os.getenv('AWS_S3_REGION_NAME', 'us-east-1')
     AWS_S3_ENDPOINT_URL = os.getenv('SUPABASE_S3_ENDPOINT_URL', '') or os.getenv('AWS_S3_ENDPOINT_URL', '')
+    # django-storages names these settings AWS_* because it implements the S3
+    # protocol; Supabase S3 credentials do not require an AWS account.
+    AWS_ACCESS_KEY_ID = os.getenv('SUPABASE_S3_ACCESS_KEY_ID', '') or os.getenv('AWS_ACCESS_KEY_ID', '')
+    AWS_SECRET_ACCESS_KEY = os.getenv('SUPABASE_S3_SECRET_ACCESS_KEY', '') or os.getenv('AWS_SECRET_ACCESS_KEY', '')
     AWS_QUERYSTRING_AUTH = True
     AWS_DEFAULT_ACL = None
-    AWS_S3_SIGNATURE_VERSION = os.getenv('AWS_S3_SIGNATURE_VERSION', 's3v4')
-    AWS_S3_ADDRESSING_STYLE = os.getenv('AWS_S3_ADDRESSING_STYLE', 'path')
+    AWS_S3_SIGNATURE_VERSION = os.getenv('SUPABASE_S3_SIGNATURE_VERSION', '') or os.getenv('AWS_S3_SIGNATURE_VERSION', 's3v4')
+    AWS_S3_ADDRESSING_STYLE = os.getenv('SUPABASE_S3_ADDRESSING_STYLE', '') or os.getenv('AWS_S3_ADDRESSING_STYLE', 'path')
 
 EMAIL_HOST = os.getenv('EMAIL_HOST', '')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
