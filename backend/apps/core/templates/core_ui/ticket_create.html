@@ -1,0 +1,13 @@
+{% extends 'core_ui/base.html' %}
+{% block title %}New ticket · TriageStrand{% endblock %}
+{% block breadcrumb %}<a href="{% url 'core_ui:ticket-list' %}">Tickets</a> / New{% endblock %}
+{% block content %}
+<section class="page-heading"><div><span class="eyebrow">SUPPORT REQUEST</span><h1>Create a ticket</h1><p class="muted">Describe what is happening. Your request will be visible to this organization’s support team.</p></div></section>
+<form method="post" class="surface-card form-card">
+  {% csrf_token %}
+  <label for="title">Title</label><input id="title" name="title" maxlength="300" required value="{{ request.POST.title|default:'' }}" placeholder="Briefly describe the issue">
+  <div class="form-grid"><div><label for="category">Category</label><input id="category" name="category" value="{{ request.POST.category|default:'' }}" placeholder="e.g. Network, Accounts"></div><div><label for="priority">Priority</label><select id="priority" name="priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div></div>
+  <label for="description">Description</label><textarea id="description" name="description" required rows="7" placeholder="Include the error, affected service, who is impacted, and when this started.">{{ request.POST.description|default:'' }}</textarea>
+  <div class="form-actions"><a class="secondary-button" href="{% url 'core_ui:ticket-list' %}">Cancel</a><button class="primary-button" type="submit">Create ticket <span>→</span></button></div>
+</form>
+{% endblock %}

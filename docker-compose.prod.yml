@@ -55,11 +55,6 @@ services:
       - backend
       - redis
 
-  frontend:
-    build:
-      context: ./frontend
-    restart: unless-stopped
-
   nginx:
     image: nginx:1.28-alpine
     restart: unless-stopped
@@ -72,7 +67,6 @@ services:
       - letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - backend
-      - frontend
 
   certbot:
     image: certbot/certbot:v5.1.0

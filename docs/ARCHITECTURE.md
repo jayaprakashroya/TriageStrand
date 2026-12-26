@@ -1,19 +1,27 @@
 # TriageStrand Architecture
 
 ```text
-React + TypeScript
+Browser
         |
         v
-Django REST API + SimpleJWT + Django Channels
-        |\n        |-- Celery Worker --> Redis
+Django templates + HTML/CSS (server-rendered workspace)
+        |                               \
+        |                                React islands (optional, for highly interactive flows)
+        v
+Django views + Django REST API + session auth / JWT API auth + Django Channels
+        |-- Celery workers --> Redis
         |-- Gemini API
-        |-- MiniLM Embeddings
+        |-- MiniLM embeddings
         v
 PostgreSQL + pgvector
         |
         v
 AWS S3 documents and attachments
 ```
+
+## UI migration status
+
+The Django-rendered workspace is the primary application entry point. Its sign-in uses Django sessions, its organization selector validates active memberships, and its ticket list queries are scoped to the selected organization. The legacy Vite/React UI remains in the repository during the incremental migration; interactive flows such as AI chat, voice capture, and live notifications can be brought over as React islands after the server-rendered workflows are complete. The REST API and JWT authentication remain available for API clients.
 
 ## Security boundary
 

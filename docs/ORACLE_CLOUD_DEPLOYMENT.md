@@ -75,7 +75,7 @@ docker compose version
 ## 4. Create Cloudflare R2 Storage
 
 1. Open Cloudflare **R2 Object Storage**.
-2. Create a bucket, for example `incident-sense`.
+2. Create a bucket, for example `triagestrand-files`.
 3. Create an R2 API token with read/write access to that bucket.
 4. Copy:
    - Account ID

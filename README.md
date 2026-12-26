@@ -4,8 +4,9 @@ AI-powered, multi-tenant IT support and intelligent incident-management platform
 
 ## Technology Stack
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, React Router, Zustand, TanStack Query, and Axios
-- **Backend:** Django 5, Django REST Framework, SimpleJWT, Django Channels, and Celery
+- **Application UI:** Django 5 views and templates, HTML, CSS, and Django session authentication
+- **Interactive frontend (migration/legacy):** React 19, Vite, and JavaScript/TypeScript components; the API, WebSocket, and AI-heavy screens are being moved incrementally
+- **Backend/API:** Django 5, Django REST Framework, SimpleJWT, Django Channels, and Celery
 - **Database:** PostgreSQL 16 with pgvector; SQLite is available for local/fallback development
 - **Async and realtime:** Redis 7, Redis channel layer, Celery worker, and Celery Beat
 - **AI:** Google Gemini 2.5 Flash and `sentence-transformers/all-MiniLM-L6-v2`
@@ -32,9 +33,12 @@ docker compose up --build
 
 Local endpoints:
 
-- Frontend: `http://localhost:5173`
-- Backend API: `http://localhost:8000`
+- Django application: `http://localhost:8000/` (redirects to the Django-rendered workspace)
+- Legacy React/Vite frontend during migration: `http://localhost:5173`
+- Backend API: `http://localhost:8000/api/v1/`
 - API documentation: `http://localhost:8000/api/docs/`
+
+The Django workspace currently includes session-based sign-in, organization selection, and a tenant-scoped ticket list. The REST API remains available for integrations and for frontend features that have not yet moved to templates.
 
 ## Required Activations
 
@@ -44,11 +48,13 @@ Local endpoints:
 - Email: configure SMTP or another Django email backend for production notification delivery.
 - AWS EC2/DNS/HTTPS: required for live production deployment.
 
-## 1. Frontend and Real-Time Updates
+## 1. Django UI and Remaining Interactive Flows
 
-### Frontend Libraries
+The primary workspace is rendered by Django templates and uses Django sessions. It currently provides sign-in, organization selection, and a tenant-scoped ticket list with server-side search, filters, and pagination.
 
-The frontend uses:
+### Legacy React Frontend
+
+The Vite frontend is retained during the UI migration for screens not yet ported to Django templates. It currently uses:
 
 - React 19 and TypeScript
 - Vite for builds and development
@@ -103,7 +109,7 @@ A knowledge search API exists at `/api/v1/knowledge/search/`, but the knowledge-
 
 ## 2. Multi-Tenant Security
 
-The frontend sends both headers with each API request:
+The legacy React client and external API clients send both headers with each API request:
 
 ```http
 Authorization: Bearer <JWT>
@@ -391,11 +397,12 @@ The ASGI router maps:
 - `/` HTTP traffic to Django
 - `/ws/` traffic to the Django Channels router
 
-The production reverse-proxy configuration should:
+The production reverse-proxy configuration:
 
 - Proxy `/api/` to the backend
+- Send application pages to Django
+- Serve Django static assets through WhiteNoise
 - Proxy `/ws/` using HTTP/1.1 upgrade headers
-- Serve or proxy the React frontend
 - Support uploads up to 25 MB
 - Terminate HTTPS before forwarding traffic
 
@@ -437,7 +444,7 @@ For a faster hosted setup instead of Oracle, use:
 - Render for Django/Daphne, Celery, and Celery Beat
 - Supabase for PostgreSQL and pgvector
 - Upstash for Redis Channels and Celery
-- Vercel or Cloudflare Pages for the React frontend
+- Render for the Django-rendered application UI (the Vercel/Cloudflare React deployment instructions are for the retained legacy frontend only)
 - Cloudflare R2 for file storage
 
 See [Render, Supabase, and Upstash Deployment](docs/RENDER_SUPABASE_DEPLOYMENT.md). The repository includes `render.yaml` and `vercel.json` to help configure the services.
