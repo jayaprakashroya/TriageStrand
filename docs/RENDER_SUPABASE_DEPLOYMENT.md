@@ -116,14 +116,13 @@ Before deployment:
 3. Select **New > Blueprint**.
 4. Connect the repository.
 5. Apply `render.yaml`.
-6. Provide the values requested by the Blueprint. Render generates `DJANGO_SECRET_KEY` automatically.
-7. Set `DJANGO_ALLOWED_HOSTS` to the Render hostname and any custom domain.
+6. Provide the values requested by the Blueprint. Render generates `DJANGO_SECRET_KEY` automatically and Django reads Render's assigned hostname automatically.
+7. If you add a custom domain, add that hostname (without `https://` or a path) to the `DJANGO_ALLOWED_HOSTS` environment variable on the Render service.
 8. Provide valid Gemini, Supabase S3-compatible storage, and SMTP credentials to enable the corresponding AI, upload, and email features.
 
 Example environment values:
 
 ```text
-DJANGO_ALLOWED_HOSTS=triagestrand-backend.onrender.com
 DATABASE_URL=postgresql://...
 REDIS_URL=rediss://...
 GEMINI_API_KEY=...

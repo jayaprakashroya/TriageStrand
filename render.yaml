@@ -11,8 +11,6 @@ services:
         value: false
       - key: DJANGO_SECRET_KEY
         generateValue: true
-      - key: DJANGO_ALLOWED_HOSTS
-        sync: false
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL
