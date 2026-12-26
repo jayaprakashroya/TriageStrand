@@ -1,0 +1,58 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101a2b">
+    <title>{% block title %}TriageStrand{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'core_ui/django-ui.css' %}">
+    <link rel="stylesheet" href="{% static 'core_ui/workspace.css' %}">
+  </head>
+  <body>
+    <div class="app-frame">
+      {% if request.user.is_authenticated and selected_membership %}
+        <aside class="sidebar">
+          <a class="brand" href="{% url 'core_ui:dashboard' %}"><span class="brand-mark">T</span><span>TriageStrand<small>IT service workspace</small></span></a>
+          <form method="post" action="{% url 'core_ui:organization-select' %}" class="org-switcher">
+            {% csrf_token %}<label class="eyebrow" for="organization_id">WORKSPACE</label>
+            <select id="organization_id" name="organization_id" onchange="this.form.submit()">
+              {% for item in current_memberships %}<option value="{{ item.organization_id }}" {% if item.organization_id == selected_membership.organization_id %}selected{% endif %}>{{ item.organization.name }}</option>{% endfor %}
+            </select>
+          </form>
+          <nav class="main-nav" aria-label="Main navigation">
+            <span class="nav-label">MAIN</span>
+            <a href="{% url 'core_ui:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span>◫</span> Overview</a>
+            <a href="{% url 'core_ui:ticket-list' %}" class="nav-link {% if request.resolver_match.url_name == 'ticket-list' or request.resolver_match.url_name == 'ticket-detail' or request.resolver_match.url_name == 'ticket-create' %}active{% endif %}"><span>▤</span> Tickets</a>
+            <a href="{% url 'core_ui:ai-classify' %}" class="nav-link {% if request.resolver_match.url_name == 'ai-classify' %}active{% endif %}"><span>✳</span> AI assistant</a>
+            <a href="{% url 'core_ui:ai-conversation' %}" class="nav-link {% if request.resolver_match.url_name == 'ai-conversation' %}active{% endif %}"><span>◌</span> AI conversation</a>
+            <a href="{% url 'core_ui:ai-voice' %}" class="nav-link {% if request.resolver_match.url_name == 'ai-voice' %}active{% endif %}"><span>◖</span> Voice ticket</a>
+            <a href="{% url 'core_ui:knowledge-list' %}" class="nav-link {% if request.resolver_match.url_name == 'knowledge-list' or request.resolver_match.url_name == 'knowledge-upload' %}active{% endif %}"><span>▧</span> Knowledge base</a>
+            <a href="{% url 'core_ui:incident-clusters' %}" class="nav-link {% if request.resolver_match.url_name == 'incident-clusters' %}active{% endif %}"><span>⌘</span> Incident clusters</a>
+            <span class="nav-label nav-label-spaced">WORKSPACE</span>
+            <a href="{% url 'core_ui:analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"><span>▥</span> Analytics</a>
+            <a href="{% url 'core_ui:major-incidents' %}" class="nav-link {% if request.resolver_match.url_name == 'major-incidents' %}active{% endif %}"><span>⚠</span> Major incidents</a>
+            <a href="{% url 'core_ui:post-mortem' %}" class="nav-link {% if request.resolver_match.url_name == 'post-mortem' %}active{% endif %}"><span>▣</span> Post-mortems</a>
+            <a href="{% url 'core_ui:csat' %}" class="nav-link {% if request.resolver_match.url_name == 'csat' %}active{% endif %}"><span>☆</span> Customer feedback</a>
+            <a href="{% url 'core_ui:settings' %}" class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}"><span>⚙</span> Users & settings</a>
+          </nav>
+          <div class="sidebar-user">
+            <span class="avatar">{{ request.user.get_full_name|default:request.user.username|first|upper }}</span>
+            <span class="user-info"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ selected_membership.role.name }}</small></span>
+            <form method="post" action="{% url 'core_ui:logout' %}">{% csrf_token %}<button class="text-button" type="submit" title="Sign out" aria-label="Sign out">↗</button></form>
+          </div>
+        </aside>
+      {% else %}
+        <header class="public-topbar"><a class="brand" href="{% url 'core_ui:landing' %}"><span class="brand-mark">T</span><span>TriageStrand<small>IT service workspace</small></span></a>{% if request.user.is_authenticated %}<form method="post" action="{% url 'core_ui:logout' %}">{% csrf_token %}<button class="text-button" type="submit">Sign out</button></form>{% else %}<div class="public-actions"><a class="text-button" href="{% url 'core_ui:login' %}">Sign in</a><a class="secondary-button" href="{% url 'core_ui:register' %}">Create workspace</a></div>{% endif %}</header>
+      {% endif %}
+      <main class="main-area {% if request.user.is_authenticated and selected_membership %}with-sidebar{% endif %}">
+        {% if request.user.is_authenticated and selected_membership %}<header class="workspace-topbar"><span>{{ selected_membership.organization.name }} <span class="muted">/ {% block breadcrumb %}Workspace{% endblock %}</span></span><div class="topbar-actions"><a href="{% url 'core_ui:notifications' %}">Notifications{% if unread_notifications %}<b class="notification-count">{{ unread_notifications }}</b>{% endif %}</a><a class="primary-button compact-button" href="{% url 'core_ui:ticket-create' %}">+ New ticket</a></div></header>{% endif %}
+        <div class="page-content">
+          {% if messages %}<div class="messages">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+          {% block content %}{% endblock %}
+        </div>
+        <footer class="site-footer">TriageStrand · Secure support for every team</footer>
+      </main>
+    </div>
+  </body>
+</html>

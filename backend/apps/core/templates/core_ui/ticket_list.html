@@ -1,0 +1,47 @@
+{% extends 'core_ui/base.html' %}
+{% block title %}Tickets · {{ membership.organization.name }}{% endblock %}
+{% block content %}
+<section class="workspace-heading">
+  <div><span class="eyebrow">{{ membership.organization.name|upper }} · SUPPORT</span><h1>Tickets</h1><p class="muted">A focused view of requests in your organization.</p></div>
+  <div class="total-chip"><span class="status-dot"></span>{{ page.paginator.count }} total</div>
+</section>
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <label class="search-field"><span class="sr-only">Search tickets</span><span aria-hidden="true">⌕</span><input type="search" name="q" placeholder="Search tickets…" value="{{ search }}"></label>
+    <label class="sr-only" for="status">Filter by status</label>
+    <select id="status" name="status"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <label class="sr-only" for="priority">Filter by priority</label>
+    <select id="priority" name="priority"><option value="">All priorities</option>{% for value,label in priority_choices %}<option value="{{ value }}" {% if priority_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="secondary-button" type="submit">Filter</button>
+    {% if search or status_filter or priority_filter %}<a class="clear-link" href="{% url 'core_ui:ticket-list' %}">Clear</a>{% endif %}
+  </form>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Ticket</th><th>Status</th><th>Priority</th><th>Requester</th><th>Assignee</th><th>Updated</th></tr></thead>
+      <tbody>
+        {% for ticket in page.object_list %}
+          <tr>
+            <td><a class="ticket-link" href="{% url 'core_ui:ticket-detail' ticket_id=ticket.id %}"><span class="ticket-id">{{ ticket.display_id }}</span><strong class="ticket-title">{{ ticket.title }}</strong></a></td>
+            <td><span class="pill status-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+            <td><span class="priority priority-{{ ticket.priority }}"><i></i>{{ ticket.get_priority_display }}</span></td>
+            <td>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</td>
+            <td>{{ ticket.assigned_agent.get_full_name|default:ticket.assigned_agent.username|default:'Unassigned' }}</td>
+            <td class="date-cell">{{ ticket.updated_at|date:'M j, Y · H:i' }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty-state"><strong>No tickets found</strong><p>Try changing the search or filters to see matching requests.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="pagination" aria-label="Ticket pages">
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      <div>
+        {% if page.has_previous %}<a class="secondary-button" href="?q={{ search|urlencode }}&status={{ status_filter|urlencode }}&priority={{ priority_filter|urlencode }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+        {% if page.has_next %}<a class="secondary-button" href="?q={{ search|urlencode }}&status={{ status_filter|urlencode }}&priority={{ priority_filter|urlencode }}&page={{ page.next_page_number }}">Next →</a>{% endif %}
+      </div>
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

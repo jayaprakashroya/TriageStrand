@@ -1,5 +1,7 @@
 # Render + Supabase + Upstash Deployment
 
+> **Django UI update:** The primary application UI is rendered by Django on the Render backend service. Use the Render service URL (or a custom domain mapped to it) for sign-in and the workspace. The Vercel/Cloudflare steps below apply only to the legacy React frontend retained during migration; they do not host Django templates.
+
 This deployment is easier than Oracle, but is not lifetime-free. Free services may sleep, expire, have usage limits, or require later upgrades.
 
 ## Architecture

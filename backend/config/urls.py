@@ -16,7 +16,6 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenBlacklistView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
@@ -42,6 +41,7 @@ from apps.incidents.views import IncidentClusterView, MajorIncidentView
 from apps.notifications.views import NotificationListView
 from apps.sla.views import SLARiskView
 from apps.core.views import CSATView, HealthView
+from apps.core.ui_views import landing_page
 from apps.tenants.views import TenantSubscriptionView, TenantCustomFieldView
 
 router = DefaultRouter()
@@ -50,7 +50,8 @@ router.register(r'knowledge/documents', KnowledgeDocumentViewSet, basename='know
 router.register(r'knowledge/articles', KnowledgeArticleViewSet, basename='knowledge-article')
 
 urlpatterns = [
-    path('', RedirectView.as_view(url='/api/docs/', permanent=False)),
+    path('', landing_page, name='landing'),
+    path('app/', include('apps.core.ui_urls')),
     path('admin/', admin.site.urls),
     path('api/v1/auth/register/', RegisterOrganizationView.as_view()),
     path('api/v1/auth/login/', LoginView.as_view()),

@@ -248,5 +248,6 @@ class LoginView(TokenObtainPairView):
             if user:
                 memberships = Membership.objects.filter(user=user, is_active=True, organization__is_deleted=False).select_related('organization')
                 for membership in memberships:
-                    seed_tenant_demo_data(membership.organization, user)
+                    if not membership.organization.tickets.exists():
+                        seed_tenant_demo_data(membership.organization, user)
         return response

@@ -1,0 +1,24 @@
+{% extends 'core_ui/base.html' %}
+{% block title %}Choose workspace · TriageStrand{% endblock %}
+{% block content %}
+<section class="narrow-page">
+  <span class="eyebrow">WORKSPACE ACCESS</span>
+  <h1>Choose an organization</h1>
+  <p class="muted">Your workspace is isolated from other organizations in the system.</p>
+  {% if memberships %}
+    <form method="post" class="form-stack organization-form">
+      {% csrf_token %}
+      <label for="organization_id">Organization</label>
+      <select id="organization_id" name="organization_id" required>
+        <option value="">Select an organization</option>
+        {% for membership in memberships %}
+          <option value="{{ membership.organization_id }}" {% if selected_membership.organization_id == membership.organization_id %}selected{% endif %}>{{ membership.organization.name }} · {{ membership.role.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="primary-button" type="submit">Open workspace <span aria-hidden="true">→</span></button>
+    </form>
+  {% else %}
+    <div class="empty-state"><strong>No active organization memberships</strong><p>Ask your organization administrator to invite you, then sign in again.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

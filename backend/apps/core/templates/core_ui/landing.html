@@ -1,0 +1,9 @@
+{% extends 'core_ui/base.html' %}
+{% block title %}TriageStrand · Support in sync{% endblock %}
+{% block content %}
+<section class="landing-hero">
+  <div class="hero-copy"><span class="eyebrow">AI-POWERED IT SERVICE MANAGEMENT</span><h1>Support that keeps your team moving.</h1><p>Bring incidents, people, and knowledge together in a secure workspace designed for clear answers and faster resolution.</p><div class="hero-actions"><a class="primary-button" href="{% url 'core_ui:login' %}">Open your workspace <span>→</span></a><a class="quiet-link" href="#workspace">Explore the platform</a></div><div class="hero-note"><span class="status-dot"></span> Tenant-aware. Human-led. AI-assisted.</div></div>
+  <div class="hero-visual"><div class="visual-glow"></div><div class="mini-window"><div class="mini-window-head"><span></span><span></span><span></span><b>Service overview</b></div><div class="mini-metrics"><div><small>Open tickets</small><strong>One clear queue</strong></div><div><small>Knowledge</small><strong>Shared answers</strong></div></div><div class="mini-ticket"><span class="ticket-id">SD · SUPPORT</span><strong>Every request has a place</strong><p>Teams see the right work, in the right organization.</p><div class="fake-pill">Workspace protected</div></div><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+</section>
+<section id="workspace" class="landing-features"><article><span>01</span><h2>One shared view</h2><p>Keep incidents and team activity organized in a single workspace.</p></article><article><span>02</span><h2>Knowledge that helps</h2><p>Bring service documentation closer to the people who need it.</p></article><article><span>03</span><h2>AI with oversight</h2><p>Use recommendations as a starting point, with people in control.</p></article></section>
+{% endblock %}

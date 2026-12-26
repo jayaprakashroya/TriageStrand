@@ -1,0 +1,7 @@
+{% extends 'core_ui/base.html' %}
+{% block title %}Notifications · TriageStrand{% endblock %}
+{% block breadcrumb %}Notifications{% endblock %}
+{% block content %}
+<section class="page-heading"><div><span class="eyebrow">WORKSPACE ACTIVITY</span><h1>Notifications</h1><p class="muted">Updates for {{ selected_membership.organization.name }} addressed to your account.</p></div>{% if unread_count %}<form method="post">{% csrf_token %}<button class="secondary-button" type="submit">Mark all read</button></form>{% endif %}</section>
+<section class="surface-card notification-list">{% for item in notification_list %}<article class="notification-item {% if not item.is_read %}unread{% endif %}"><span class="notification-mark">{% if item.is_read %}✓{% else %}•{% endif %}</span><div><strong>{{ item.title }}</strong><p>{{ item.body }}</p><small>{{ item.created_at|date:'M j, Y · H:i' }} · {{ item.event_type|cut:'.'|title }}</small></div>{% if item.payload.ticket_id %}<a class="text-action" href="{% url 'core_ui:ticket-detail' ticket_id=item.payload.ticket_id %}">View ticket →</a>{% endif %}</article>{% empty %}<div class="empty-state"><strong>You’re all caught up</strong><p>Notifications for this organization will appear here.</p></div>{% endfor %}</section>
+{% endblock %}
