@@ -2,7 +2,6 @@ services:
   - type: web
     name: triagestrand-backend
     runtime: docker
-    rootDir: ./backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free

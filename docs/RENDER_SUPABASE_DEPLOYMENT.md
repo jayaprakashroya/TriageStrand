@@ -139,7 +139,7 @@ DEFAULT_FROM_EMAIL=support@example.com
 
 `DATABASE_URL` is the Supabase PostgreSQL connection string. The bucket and S3 credentials enable durable file uploads, `GEMINI_API_KEY` enables Gemini-powered features, and SMTP settings enable outgoing email. CORS is not needed for the Django-rendered UI on the same service; configure `CORS_ALLOWED_ORIGINS` only if a separately hosted frontend calls the API.
 
-Render web start command uses the Dockerfile, which runs Daphne.
+Render builds from the repository root using the root-level `Dockerfile`, which installs backend requirements from `backend/requirements/base.txt`, copies the backend into the image, collects static files, and runs Daphne. The `backend/Dockerfile` remains available for the local Docker Compose setup.
 
 After first deployment, run migrations using Render Shell:
 
