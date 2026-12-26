@@ -136,7 +136,7 @@ EMAIL_HOST_PASSWORD=...
 DEFAULT_FROM_EMAIL=support@example.com
 ```
 
-`DATABASE_URL` is the Supabase PostgreSQL connection string. The bucket and S3 credentials enable durable file uploads, `GEMINI_API_KEY` enables Gemini-powered features, and SMTP settings enable outgoing email. CORS is not needed for the Django-rendered UI on the same service; configure `CORS_ALLOWED_ORIGINS` only if a separately hosted frontend calls the API.
+`DATABASE_URL` is the Supabase PostgreSQL connection string. The bucket and S3 credentials enable durable file uploads, `GEMINI_API_KEY` enables Gemini-powered features, and SMTP settings enable outgoing email. The Blueprint sets `CORS_ALLOWED_ORIGINS=https://triagestrand.vercel.app` so the deployed Vite frontend can call this API. Change that value if the frontend uses a different domain.
 
 Render builds from the repository root using the root-level `Dockerfile`, which installs backend requirements from `backend/requirements/base.txt`, copies the backend into the image, collects static files, and runs Daphne. The `backend/Dockerfile` remains available for the local Docker Compose setup.
 
@@ -174,7 +174,7 @@ In Vercel, import the repository and set **Root Directory** to `frontend`. Keep 
 4. Set build command to `npm run build`.
 5. Set output directory to `dist`.
 
-Environment variables:
+In Vercel Project Settings → Environment Variables, add these exact values (also listed in `frontend/.env.production.example`):
 
 ```text
 VITE_API_BASE_URL=https://triagestrand-backend.onrender.com/api/v1
