@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -118,7 +119,29 @@ if DATABASE_URL.startswith('postgres://'):
 # an http(s) dashboard/API URL.
 if DATABASE_URL.startswith('postgresql://'):
     DATABASE_URL = DATABASE_URL.replace('@https://', '@', 1).replace('@http://', '@', 1)
-    parsed_database_url = urlsplit(DATABASE_URL)
+    try:
+        parsed_database_url = urlsplit(DATABASE_URL)
+    except ValueError as exc:
+        # Some dashboards show DNS hosts in brackets as placeholders. Brackets
+        # are valid only for IPv6 literals, so strip them around DNS names.
+        DATABASE_URL, replacements = re.subn(
+            r'@\[([A-Za-z0-9.-]+)\](?=:\d+)',
+            r'@\1',
+            DATABASE_URL,
+            count=1,
+        )
+        if not replacements:
+            raise ImproperlyConfigured(
+                'DATABASE_URL has invalid host formatting. Use a PostgreSQL URL with an unbracketed '
+                'DNS hostname (brackets are only valid around IPv6 addresses).'
+            ) from exc
+        try:
+            parsed_database_url = urlsplit(DATABASE_URL)
+        except ValueError as retry_exc:
+            raise ImproperlyConfigured(
+                'DATABASE_URL is malformed. Verify the URL format and percent-encode reserved '
+                'characters in the username or password.'
+            ) from retry_exc
     if not parsed_database_url.hostname or parsed_database_url.hostname in {'https', 'http'}:
         raise ImproperlyConfigured(
             'DATABASE_URL is invalid. Use a PostgreSQL connection URL beginning with '

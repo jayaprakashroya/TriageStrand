@@ -32,7 +32,7 @@ Optional Render Celery Worker and Beat services (add after the web app deploys)
 
 ## 1. Supabase
 
-Create a project and obtain the **direct PostgreSQL connection URL**.
+Create a Supabase project and obtain its PostgreSQL connection URL. The direct host (`db.<project-ref>.supabase.co`) or Supabase Session Pooler URL (typically port `5432`) can be used, provided the chosen connection type is reachable from Render. If using a pooler, copy the exact URL Supabase provides; the pooler username often includes the project reference.
 
 In Supabase SQL Editor, run:
 
@@ -42,7 +42,7 @@ create extension if not exists vector;
 
 If the extension is unavailable or you do not have permission, ask Supabase support or use a PostgreSQL provider that exposes pgvector.
 
-The `DATABASE_URL` format should resemble:
+The direct-connection `DATABASE_URL` format resembles:
 
 ```text
 postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgres
@@ -50,13 +50,9 @@ postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgres
 
 Django currently forces SSL mode, which is suitable for Supabase.
 
-Run migrations after the backend is deployed:
+Keep the database and Storage settings on the **same Supabase project**. Before deploying, compare the project reference in `DATABASE_URL` with the one in `SUPABASE_S3_ENDPOINT_URL`; a URL for a different project will connect the app to the wrong database or storage bucket. Never paste passwords or access keys into source files or commit them.
 
-```bash
-python manage.py migrate
-```
-
-The existing migration creates or enables pgvector.
+The container applies Django migrations automatically at startup. The existing migration creates or enables pgvector; ensure the extension is available to the database user before deploying.
 
 ## 2. Upstash Redis
 
@@ -140,12 +136,7 @@ DEFAULT_FROM_EMAIL=support@example.com
 
 Render builds from the repository root using the root-level `Dockerfile`, which installs backend requirements from `backend/requirements/base.txt`, copies the backend into the image, collects static files, and runs Daphne. The `backend/Dockerfile` remains available for the local Docker Compose setup.
 
-After first deployment, run migrations using Render Shell:
-
-```bash
-python manage.py migrate --noinput
-python manage.py collectstatic --noinput
-```
+The container applies database migrations automatically before Daphne starts. Confirm that `DATABASE_URL` is set to the Supabase PostgreSQL connection string before the first deploy; the health check also verifies database connectivity. Static files are collected during the image build.
 
 A free web service may sleep after inactivity. This can affect API startup and WebSocket availability.
 
@@ -174,7 +165,7 @@ In Vercel, import the repository and set **Root Directory** to `frontend`. Keep 
 4. Set build command to `npm run build`.
 5. Set output directory to `dist`.
 
-In Vercel Project Settings → Environment Variables, add these exact values (also listed in `frontend/.env.production.example`):
+In Vercel Project Settings → Environment Variables, add these exact values (also listed in `frontend/.env.production.example`). Use the actual Render hostname; the API URL must be absolute when the frontend is hosted separately. The application reads `VITE_WS_HOST` (not `VITE_WS_BASE_URL`):
 
 ```text
 VITE_API_BASE_URL=https://triagestrand-backend.onrender.com/api/v1
