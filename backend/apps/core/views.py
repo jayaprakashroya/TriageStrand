@@ -10,6 +10,17 @@ from apps.core.tenancy import get_request_organization
 from apps.tickets.models import Ticket
 
 
+def _database_health_status():
+    from django.db import connection
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+        return 'ok'
+    except Exception:
+        return 'error'
+
+
 class CSATView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -43,13 +54,11 @@ class HealthView(APIView):
     permission_classes = []
 
     def get(self, request):
-        from django.db import connection
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute('SELECT 1')
-            database = 'ok'
-        except Exception:
-            database = 'error'
-        return Response({'status': 'ok' if database == 'ok' else 'degraded', 'database': database, 'timestamp': timezone.now()})
+        database = _database_health_status()
+        response_status = status.HTTP_200_OK if database == 'ok' else status.HTTP_503_SERVICE_UNAVAILABLE
+        return Response(
+            {'status': 'ok' if database == 'ok' else 'degraded', 'database': database, 'timestamp': timezone.now()},
+            status=response_status,
+        )
 
 # Create your views here.

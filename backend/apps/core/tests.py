@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from unittest.mock import patch
 
 from apps.ai.models import AIRecommendation, AIRecommendationOutcome
 from apps.tenants.models import Membership, Organization, Role
@@ -138,3 +139,19 @@ class DjangoWorkspaceTests(TestCase):
 		outcome = AIRecommendationOutcome.objects.get(recommendation=recommendation)
 		self.assertEqual(outcome.decision, 'edited')
 		self.assertEqual(outcome.edited_payload['draft_reply'], 'Edited draft for human sending')
+
+
+class HealthEndpointTests(SimpleTestCase):
+	@patch('apps.core.views._database_health_status', return_value='ok')
+	def test_health_endpoint_returns_ok_when_database_is_available(self, _mock_health):
+		response = self.client.get('/api/v1/health/')
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.json()['status'], 'ok')
+
+	@patch('apps.core.views._database_health_status', return_value='error')
+	def test_health_endpoint_returns_service_unavailable_when_database_fails(self, _mock_health):
+		response = self.client.get('/api/v1/health/')
+
+		self.assertEqual(response.status_code, 503)
+		self.assertEqual(response.json()['status'], 'degraded')
