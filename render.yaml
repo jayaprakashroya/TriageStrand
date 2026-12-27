@@ -6,6 +6,7 @@ services:
     dockerContext: .
     plan: free
     healthCheckPath: /api/v1/health/
+    preDeployCommand: python manage.py migrate --noinput
     envVars:
       - key: DJANGO_DEBUG
         value: false
