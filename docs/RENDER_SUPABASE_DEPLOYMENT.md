@@ -32,7 +32,7 @@ Optional Render Celery Worker and Beat services (add after the web app deploys)
 
 ## 1. Supabase
 
-Create a Supabase project and obtain its PostgreSQL connection URL. The direct host (`db.<project-ref>.supabase.co`) or Supabase Session Pooler URL (typically port `5432`) can be used, provided the chosen connection type is reachable from Render. If using a pooler, copy the exact URL Supabase provides; the pooler username often includes the project reference.
+Create a Supabase project and obtain its PostgreSQL connection URL. For Render, prefer the Supabase Session Pooler URL (typically port `5432`) and copy it exactly from Supabase; the pooler username often includes the project reference. The direct host (`db.<project-ref>.supabase.co`) can resolve to IPv6, which may be unreachable from a Render instance and prevent startup migrations.
 
 In Supabase SQL Editor, run:
 

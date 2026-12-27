@@ -148,6 +148,13 @@ if DATABASE_URL.startswith('postgresql://'):
             'postgresql://postgres.<project-ref>:<password>@<database-host>:5432/postgres'
             ' (not a Supabase https:// storage or API URL).'
         )
+    if not DEBUG and RENDER_EXTERNAL_HOSTNAME and parsed_database_url.hostname.startswith('db.'):
+        raise ImproperlyConfigured(
+            'Render cannot reach the Supabase direct database host over IPv6 in this deployment. '
+            'Set DATABASE_URL to the Supabase Session Pooler URL (host like '
+            'aws-0-<region>.pooler.supabase.com), preserving the exact pooler username, password, '
+            'port, and database from Supabase.'
+        )
 
     import dj_database_url
     database_config = dj_database_url.parse(DATABASE_URL)
