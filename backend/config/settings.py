@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
+
 from django.core.exceptions import ImproperlyConfigured
 import environ
 
@@ -108,11 +110,22 @@ ASGI_APPLICATION = 'config.asgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASE_URL = os.getenv('DATABASE_URL', '')
+DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
 if DATABASE_URL.startswith('postgres://'):
     DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
 
+# Supabase/database values must use the PostgreSQL connection scheme, never
+# an http(s) dashboard/API URL.
 if DATABASE_URL.startswith('postgresql://'):
+    DATABASE_URL = DATABASE_URL.replace('@https://', '@', 1).replace('@http://', '@', 1)
+    parsed_database_url = urlsplit(DATABASE_URL)
+    if not parsed_database_url.hostname or parsed_database_url.hostname in {'https', 'http'}:
+        raise ImproperlyConfigured(
+            'DATABASE_URL is invalid. Use a PostgreSQL connection URL beginning with '
+            'postgresql://postgres.<project-ref>:<password>@<database-host>:5432/postgres'
+            ' (not a Supabase https:// storage or API URL).'
+        )
+
     import dj_database_url
     database_config = dj_database_url.parse(DATABASE_URL)
     database_config.setdefault('OPTIONS', {})['sslmode'] = 'require'
