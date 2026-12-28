@@ -1,9 +1,11 @@
 import axios from 'axios'
 
 const productionApiBaseUrl = 'https://triagestrand-6.onrender.com/api/v1'
-const apiBaseUrl =
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.PROD ? productionApiBaseUrl : '/api/v1')
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+const isLocalApiBaseUrl = configuredApiBaseUrl?.includes('127.0.0.1') || configuredApiBaseUrl?.includes('localhost')
+const apiBaseUrl = import.meta.env.PROD
+  ? (configuredApiBaseUrl && !isLocalApiBaseUrl ? configuredApiBaseUrl : productionApiBaseUrl)
+  : (configuredApiBaseUrl || '/api/v1')
 
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,

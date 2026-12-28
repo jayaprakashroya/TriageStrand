@@ -13,7 +13,11 @@ export function useWebSocket(organizationId: string | null) {
     let reconnectTimer: number | undefined
     const connect = () => {
       const websocketProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-      const websocketHost = import.meta.env.VITE_WS_HOST || window.location.host
+      const configuredWebsocketHost = import.meta.env.VITE_WS_HOST?.trim()
+      const isLocalWebsocketHost = configuredWebsocketHost?.includes('127.0.0.1') || configuredWebsocketHost?.includes('localhost')
+      const websocketHost = import.meta.env.PROD
+        ? (configuredWebsocketHost && !isLocalWebsocketHost ? configuredWebsocketHost : 'triagestrand-6.onrender.com')
+        : (configuredWebsocketHost || window.location.host)
       const socket = new WebSocket(`${websocketProtocol}//${websocketHost}/ws/smartdesk/?organization=${organizationId}&token=${token}`)
       socketRef.current = socket
       socket.onopen = () => setConnected(true)
