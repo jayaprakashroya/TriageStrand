@@ -1,6 +1,9 @@
 import axios from 'axios'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+const productionApiBaseUrl = 'https://triagestrand-6.onrender.com/api/v1'
+const apiBaseUrl =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? productionApiBaseUrl : '/api/v1')
 
 export const apiClient = axios.create({
   baseURL: apiBaseUrl,

@@ -168,8 +168,8 @@ In Vercel, import the repository and set **Root Directory** to `frontend`. Keep 
 In Vercel Project Settings → Environment Variables, add these exact values (also listed in `frontend/.env.production.example`). Use the actual Render hostname; the API URL must be absolute when the frontend is hosted separately. The application reads `VITE_WS_HOST` (not `VITE_WS_BASE_URL`):
 
 ```text
-VITE_API_BASE_URL=https://triagestrand-backend.onrender.com/api/v1
-VITE_WS_HOST=triagestrand-backend.onrender.com
+VITE_API_BASE_URL=https://triagestrand-6.onrender.com/api/v1
+VITE_WS_HOST=triagestrand-6.onrender.com
 ```
 
 Replace the example hostnames with the exact service hostnames Render and Vercel assign to your projects. Add these variables in Vercel project settings for Production, Preview, and Development as needed, then redeploy. A template is available at `frontend/.env.production.example`; never commit real secrets.
