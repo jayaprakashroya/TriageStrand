@@ -203,11 +203,14 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-CORS_ALLOWED_ORIGINS = os.getenv(
+configured_cors_origins = os.getenv(
     'CORS_ALLOWED_ORIGINS',
     'http://localhost:5173,https://triage-strand.vercel.app,http://127.0.0.1:5173',
 )
-CORS_ALLOWED_ORIGINS = [origin.strip().rstrip('/') for origin in CORS_ALLOWED_ORIGINS.split(',') if origin.strip()]
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys(
+    [origin.strip().rstrip('/') for origin in configured_cors_origins.split(',') if origin.strip()]
+    + ['https://triagestrand-8.onrender.com']
+))
 
 CORS_ALLOW_HEADERS = (
     'accept',

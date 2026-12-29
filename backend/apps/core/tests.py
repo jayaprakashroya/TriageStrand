@@ -17,6 +17,20 @@ class HealthEndpointTests(SimpleTestCase):
 			with self.subTest(path=path):
 				self.assertEqual(self.client.get(path).status_code, 404)
 
+	def test_render_frontend_can_preflight_api_login(self):
+		response = self.client.options(
+			'/api/v1/auth/login/',
+			HTTP_ORIGIN='https://triagestrand-8.onrender.com',
+			HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+			HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,authorization,x-organization-id',
+		)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(
+			response['Access-Control-Allow-Origin'],
+			'https://triagestrand-8.onrender.com',
+		)
+
 	@patch('apps.core.views._database_health_status', return_value='ok')
 	def test_health_endpoint_returns_ok_when_database_is_available(self, _mock_health):
 		response = self.client.get('/api/v1/health/')
