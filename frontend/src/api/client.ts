@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const productionApiBaseUrl = 'https://triagestrand-6.onrender.com/api/v1'
+const productionApiBaseUrl = 'https://triagestrand-7.onrender.com/api/v1'
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
 const isLocalApiBaseUrl = configuredApiBaseUrl?.includes('127.0.0.1') || configuredApiBaseUrl?.includes('localhost')
 const apiBaseUrl = import.meta.env.PROD

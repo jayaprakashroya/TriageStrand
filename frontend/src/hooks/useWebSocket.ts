@@ -14,7 +14,7 @@ export function useWebSocket(organizationId: string | null) {
     const connect = () => {
       const websocketProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
       const configuredWebsocketHost = import.meta.env.VITE_WS_HOST?.trim()
-      const websocketHost = configuredWebsocketHost || window.location.host
+      const websocketHost = configuredWebsocketHost || (import.meta.env.PROD ? 'triagestrand-7.onrender.com' : window.location.host)
       const socket = new WebSocket(`${websocketProtocol}//${websocketHost}/ws/smartdesk/?organization=${organizationId}&token=${token}`)
       socketRef.current = socket
       socket.onopen = () => setConnected(true)
