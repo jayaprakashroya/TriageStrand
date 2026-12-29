@@ -16,12 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenBlacklistView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
 
 from apps.accounts.views import (
     RegisterOrganizationView, OrganizationsView, CurrentUserView,
@@ -42,8 +42,20 @@ from apps.incidents.views import IncidentClusterView, MajorIncidentView
 from apps.notifications.views import NotificationListView
 from apps.sla.views import SLARiskView
 from apps.core.views import CSATView, HealthView
-from apps.core.ui_views import landing_page
 from apps.tenants.views import TenantSubscriptionView, TenantCustomFieldView
+
+
+def api_root(request):
+    return JsonResponse({
+        'service': 'TriageStrand API',
+        'version': 'v1',
+        'endpoints': {
+            'api': '/api/v1/',
+            'health': '/api/v1/health/',
+            'documentation': '/api/docs/',
+            'schema': '/api/schema/',
+        },
+    })
 
 router = DefaultRouter()
 router.register(r'tickets', TicketViewSet, basename='ticket')
@@ -51,15 +63,7 @@ router.register(r'knowledge/documents', KnowledgeDocumentViewSet, basename='know
 router.register(r'knowledge/articles', KnowledgeArticleViewSet, basename='knowledge-article')
 
 urlpatterns = [
-    path('', landing_page, name='landing'),
-    path('app/', include('apps.core.ui_urls')),
-    # Keep the former React client URLs available while the Django UI becomes canonical.
-    path('', include(('apps.core.ui_urls', 'core_ui'), namespace='legacy_ui')),
-    path('ai/conversation/', RedirectView.as_view(url='/app/ai/conversation/', permanent=False)),
-    path('ai/voice/', RedirectView.as_view(url='/app/ai/voice/', permanent=False)),
-    path('ai/', RedirectView.as_view(url='/app/ai/classify/', permanent=False)),
-    path('incident-intelligence/', RedirectView.as_view(url='/app/incidents/clusters/', permanent=False)),
-    path('major-incidents/', RedirectView.as_view(url='/app/incidents/major/', permanent=False)),
+    path('', api_root, name='service-root'),
     path('admin/', admin.site.urls),
     path('api/v1/auth/register/', RegisterOrganizationView.as_view()),
     path('api/v1/auth/login/', LoginView.as_view()),

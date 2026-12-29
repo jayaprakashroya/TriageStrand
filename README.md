@@ -4,8 +4,7 @@ AI-powered, multi-tenant IT support and intelligent incident-management platform
 
 ## Technology Stack
 
-- **Application UI:** Django 5 views and templates, HTML, CSS, and Django session authentication
-- **Interactive frontend (migration/legacy):** React 19, Vite, and JavaScript/TypeScript components; the API, WebSocket, and AI-heavy screens are being moved incrementally
+- **Frontend:** React 19, Vite, and TypeScript, served separately from the API
 - **Backend/API:** Django 5, Django REST Framework, SimpleJWT, Django Channels, and Celery
 - **Database:** PostgreSQL 16 with pgvector; SQLite is available for local/fallback development
 - **Async and realtime:** Redis 7, Redis channel layer, Celery worker, and Celery Beat
@@ -33,12 +32,12 @@ docker compose up --build
 
 Local endpoints:
 
-- Django application: `http://localhost:8000/` (redirects to the Django-rendered workspace)
-- Legacy React/Vite frontend during migration: `http://localhost:5173`
+- React frontend: `http://localhost:5173`
+- Backend service metadata: `http://localhost:8000/` (JSON; backend only)
 - Backend API: `http://localhost:8000/api/v1/`
 - API documentation: `http://localhost:8000/api/docs/`
 
-The Django workspace currently includes session-based sign-in, organization selection, and a tenant-scoped ticket list. The REST API remains available for integrations and for frontend features that have not yet moved to templates.
+The Django service provides the REST API, WebSocket endpoint, API documentation, and Django admin. The React application owns all user-facing product screens and communicates with the backend over `/api/` and `/ws/`.
 
 ## Required Activations
 
@@ -48,13 +47,9 @@ The Django workspace currently includes session-based sign-in, organization sele
 - Email: configure SMTP or another Django email backend for production notification delivery.
 - AWS EC2/DNS/HTTPS: required for live production deployment.
 
-## 1. Django UI and Remaining Interactive Flows
+## 1. React Frontend
 
-The primary workspace is rendered by Django templates and uses Django sessions. It currently provides sign-in, organization selection, and a tenant-scoped ticket list with server-side search, filters, and pagination.
-
-### Legacy React Frontend
-
-The Vite frontend is retained during the UI migration for screens not yet ported to Django templates. It currently uses:
+The Vite frontend is the user-facing application and uses:
 
 - React 19 and TypeScript
 - Vite for builds and development

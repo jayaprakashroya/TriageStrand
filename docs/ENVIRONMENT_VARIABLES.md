@@ -12,7 +12,7 @@ The backend service should use the repository root as its Root Directory (leave 
 |---|---|
 | `DJANGO_DEBUG` | `false` |
 | `DJANGO_SECRET_KEY` | Generate a long, random secret in Render. Keep it private and stable. |
-| `DATABASE_URL` | The **internal** PostgreSQL connection URL from the Render Postgres instance, or the connection URL from your managed PostgreSQL provider. Do not use SQLite for production. |
+| `DATABASE_URL` | The pooled PostgreSQL connection URL from Neon (or your managed PostgreSQL provider). Keep Neon's `sslmode=require` and `channel_binding=require` parameters. Enter it as a secret in Render; do not commit it. Do not use SQLite for production. |
 | `REDIS_URL` | The internal connection URL from Render Key Value (Redis-compatible), or your Redis provider. Use the URL/scheme the provider supplies. |
 | `CORS_ALLOWED_ORIGINS` | Exact public Vercel origin, e.g. `https://your-project.vercel.app` (no trailing slash or path). Add any custom frontend origin, comma-separated. |
 

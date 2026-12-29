@@ -1,18 +1,18 @@
-# Render + Supabase + Upstash Deployment
+# Render + Neon + Upstash Deployment
 
-> **Django UI update:** The primary application UI is rendered by Django on the Render backend service. Use the Render service URL (or a custom domain mapped to it) for sign-in and the workspace. The Vercel/Cloudflare steps below apply only to the legacy React frontend retained during migration; they do not host Django templates.
+> Django is deployed as an API/backend service. The React frontend is deployed separately; Django does not serve the product UI or its templates.
 
 This deployment is easier than Oracle, but is not lifetime-free. Free services may sleep, expire, have usage limits, or require later upgrades.
 
 ## Architecture
 
 ```text
-Vercel or Cloudflare Pages
+Vercel or Cloudflare Pages (React frontend)
         |
         v
 Render Django/Daphne Web Service
         |\
-        | +-- Supabase PostgreSQL + pgvector
+        | +-- Neon PostgreSQL + pgvector
         | +-- Upstash Redis for Channels and Celery
         | +-- Cloudflare R2 for files
         +-- Gemini API
@@ -22,7 +22,7 @@ Optional Render Celery Worker and Beat services (add after the web app deploys)
 
 ## Services to Create
 
-1. Supabase project for PostgreSQL and pgvector.
+1. Neon project for PostgreSQL and pgvector.
 2. Upstash database for Redis.
 3. Cloudflare R2 bucket and API token.
 4. Render account for the Django web service. Celery worker services are optional and can be added later.
@@ -30,27 +30,25 @@ Optional Render Celery Worker and Beat services (add after the web app deploys)
 6. Gemini API key.
 7. Optional SMTP account.
 
-## 1. Supabase
+## 1. Neon PostgreSQL
 
-Create a Supabase project and obtain its PostgreSQL connection URL. For Render, prefer the Supabase Session Pooler URL (typically port `5432`) and copy it exactly from Supabase; the pooler username often includes the project reference. The direct host (`db.<project-ref>.supabase.co`) can resolve to IPv6, which may be unreachable from a Render instance and prevent startup migrations.
+Create a Neon project and copy its pooled PostgreSQL connection string from the Neon dashboard. Use the pooled host for a Render deployment and retain the complete query string, including `sslmode=require` and any `channel_binding` option supplied by Neon.
 
-In Supabase SQL Editor, run:
+Enable pgvector in the Neon SQL Editor before the first deployment:
 
 ```sql
 create extension if not exists vector;
 ```
 
-If the extension is unavailable or you do not have permission, ask Supabase support or use a PostgreSQL provider that exposes pgvector.
+If the extension is unavailable, enable it for the Neon project before deploying; the Django migrations use PostgreSQL's `vector` extension.
 
 The direct-connection `DATABASE_URL` format resembles:
 
 ```text
-postgresql://postgres:<password>@db.<project>.supabase.co:5432/postgres
+postgresql://<user>:<password>@<project>-pooler.<region>.aws.neon.tech/<database>?sslmode=require
 ```
 
-Django currently forces SSL mode, which is suitable for Supabase.
-
-Keep the database and Storage settings on the **same Supabase project**. Before deploying, compare the project reference in `DATABASE_URL` with the one in `SUPABASE_S3_ENDPOINT_URL`; a URL for a different project will connect the app to the wrong database or storage bucket. Never paste passwords or access keys into source files or commit them.
+Django enforces SSL for PostgreSQL connections. Never put the connection string or its password in `render.yaml`, source files, screenshots, or commits. The URL shared for this deployment has been exposed in chat; rotate the Neon database password and use the replacement URL in Render.
 
 The container applies Django migrations automatically at startup. The existing migration creates or enables pgvector; ensure the extension is available to the database user before deploying.
 
@@ -71,11 +69,11 @@ Use this value for:
 - Celery broker
 - Celery result backend
 
-## 3. Supabase Storage
+## 3. Optional S3-Compatible File Storage
 
-Create a private storage bucket in the Supabase dashboard, for example `triagestrand-files`.
+File storage is optional for API startup. Configure a private S3-compatible bucket (Supabase Storage, Cloudflare R2, or AWS S3) if uploads need durable remote storage.
 
-Supabase Storage exposes an S3-compatible protocol for server-side access. In the Supabase project, open the S3 settings or Storage settings and create S3 access keys.
+For Supabase Storage, create S3 access keys in the provider dashboard.
 
 Required values:
 
@@ -91,19 +89,19 @@ SUPABASE_S3_ADDRESSING_STYLE=path
 
 These are Supabase Storage S3 credentials, not AWS credentials. The application maps them to the AWS-named options expected by its S3-compatible storage library.
 
-The endpoint normally resembles:
+For Supabase Storage, the endpoint normally resembles:
 
 ```text
 https://PROJECT_REF.storage.supabase.co/storage/v1/s3
 ```
 
-The bucket must be created before uploading files. Public bucket access is not required; application downloads use the private S3-compatible backend.
+Create the bucket before uploading files. Public bucket access is not required; application downloads use the private S3-compatible backend. File storage can be in a different project/provider from the Neon database.
 
 Cloudflare R2 and AWS S3 remain optional alternatives supported through the existing `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_REGION_NAME`, and `AWS_S3_ENDPOINT_URL` settings.
 
 ## 4. Render Backend
 
-A `render.yaml` blueprint has been added to the repository. It provisions only the Django web service to reduce the number of Render resources required by the initial deployment. PostgreSQL, Redis, and file storage are external services and must be configured separately.
+A `render.yaml` blueprint provisions the Django API web service. Neon PostgreSQL, Redis, and optional file storage are external services and must be configured separately.
 
 Before deployment:
 
@@ -111,15 +109,15 @@ Before deployment:
 2. Open Render.
 3. Select **New > Blueprint**.
 4. Connect the repository.
-5. Apply `render.yaml`.
-6. Provide the values requested by the Blueprint. Render generates `DJANGO_SECRET_KEY` automatically and Django reads Render's assigned hostname automatically.
-7. If you add a custom domain, add that hostname (without `https://` or a path) to the `DJANGO_ALLOWED_HOSTS` environment variable on the Render service.
-8. Provide valid Gemini, Supabase S3-compatible storage, and SMTP credentials to enable the corresponding AI, upload, and email features.
+6. Apply `render.yaml`.
+7. In the Render service's environment settings, set `DATABASE_URL` to the rotated Neon pooled connection string and set `REDIS_URL` to a reachable TLS Redis URL. These values are marked `sync: false` in the Blueprint so credentials are not committed.
+8. Render generates `DJANGO_SECRET_KEY` automatically and Django reads Render's assigned hostname automatically. If you add a custom backend domain, add its hostname (without scheme or path) to `DJANGO_ALLOWED_HOSTS`.
+9. Provide valid Gemini, optional S3 storage, and SMTP credentials to enable the corresponding AI, upload, and email features.
 
 Example environment values:
 
 ```text
-DATABASE_URL=postgresql://...
+DATABASE_URL=postgresql://<rotated-neon-credentials>@<pooled-neon-host>/<database>?sslmode=require&channel_binding=require
 REDIS_URL=rediss://...
 GEMINI_API_KEY=...
 SUPABASE_STORAGE_BUCKET_NAME=triagestrand-files
@@ -132,11 +130,11 @@ EMAIL_HOST_PASSWORD=...
 DEFAULT_FROM_EMAIL=support@example.com
 ```
 
-`DATABASE_URL` is the Supabase PostgreSQL connection string. The bucket and S3 credentials enable durable file uploads, `GEMINI_API_KEY` enables Gemini-powered features, and SMTP settings enable outgoing email. The Blueprint sets `CORS_ALLOWED_ORIGINS=https://triagestrand.vercel.app` so the deployed Vite frontend can call this API. Change that value if the frontend uses a different domain.
+`DATABASE_URL` must be the Neon pooled connection string. Set it in Render's dashboard after rotating the exposed password; do not copy the example or real credentials into repository files. The bucket and S3 credentials enable durable file uploads, `GEMINI_API_KEY` enables Gemini-powered features, and SMTP settings enable outgoing email. The Blueprint sets `CORS_ALLOWED_ORIGINS=https://triage-strand.vercel.app`; change it to the exact deployed frontend origin if different.
 
 Render builds from the repository root using the root-level `Dockerfile`, which installs backend requirements from `backend/requirements/base.txt`, copies the backend into the image, collects static files, and runs Daphne. The `backend/Dockerfile` remains available for the local Docker Compose setup.
 
-The container applies database migrations automatically before Daphne starts. Confirm that `DATABASE_URL` is set to the Supabase PostgreSQL connection string before the first deploy; the health check also verifies database connectivity. Static files are collected during the image build.
+The container applies database migrations automatically before Daphne starts. Confirm the Neon URL and Redis URL are configured and the `vector` extension is enabled before deploying; the health check verifies database connectivity. Static files are collected during the image build for Django admin/API documentation only.
 
 A free web service may sleep after inactivity. This can affect API startup and WebSocket availability.
 
